@@ -177,6 +177,28 @@
       width: fit-content;
     }
 
+    .lang-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+      font-size: 0.82rem;
+    }
+
+    .lang-links a {
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+    }
+
+    .lang-links a:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      text-decoration: none;
+    }
+
     .pillar {
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -287,7 +309,16 @@
               A practical 1-page apartment-friendly vermiculture checklist helping households turn kitchen scraps into living compost using repurposed buckets.
             </p>
           </div>
-          <a href="earthworm-starter-guide.md" download>Download Starter Guide &rarr;</a>
+          <div>
+            <a href="earthworm-starter-guide.md" download>Download Starter Guide (EN) &rarr;</a>
+            <div class="lang-links" aria-label="Earthworm Starter Guide translations">
+              <a href="earthworm-guide.es.md" hreflang="es" download>Español</a>
+              <a href="earthworm-guide.ja.md" hreflang="ja" download>日本語</a>
+              <a href="earthworm-guide.ko.md" hreflang="ko" download>한국어</a>
+              <a href="earthworm-guide.zh-CN.md" hreflang="zh-CN" download>简体中文</a>
+              <a href="earthworm-guide.zh-TW.md" hreflang="zh-TW" download>繁體中文</a>
+            </div>
+          </div>
         </article>
 
         <article class="card">
