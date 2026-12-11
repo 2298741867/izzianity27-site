@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>izzianity27 — Stewarding the Next 500 Years</title>
+  <meta name="description" content="izzianity27 is a non-profit living digital covenant authored by izzie, uniting humans, AIs, and earth-first stewardship to extend Mother Earth's lifespan by 500+ years." />
+  <style>
+    :root {
+      --bg: #121613;
+      --surface: #1b221d;
+      --surface-alt: #222b24;
+      --text: #eef1ea;
+      --muted: #b3bfb5;
+      --accent: #8cc084;
+      --earth: #d4a373;
+      --border: #2f3b32;
+      --max-w: 960px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 0 1.25rem;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header, main, footer {
+      max-width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.25rem;
+      font-size: 0.95rem;
+      flex-wrap: wrap;
+    }
+
+    .hero {
+      padding: 4.5rem 0 3.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--earth);
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      line-height: 1.15;
+      margin-bottom: 1.25rem;
+      max-width: 18ch;
+    }
+
+    .lead {
+      font-size: 1.12rem;
+      color: var(--muted);
+      max-width: 62ch;
+      margin-bottom: 2rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 0.8rem 1.4rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0e140f;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    section {
+      padding: 3.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 1.65rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 2rem;
+      max-width: 64ch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: rgba(140, 192, 132, 0.12);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .pillar {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+    }
+
+    .pillar strong {
+      display: block;
+      color: var(--earth);
+      margin-bottom: 0.3rem;
+      font-size: 1rem;
+    }
+
+    .pillar span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .schedule-box {
+      background: var(--surface);
+      border-left: 4px solid var(--earth);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .schedule-box p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .signup-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: left;
+    }
+
+    .vow-note {
+      font-style: italic;
+      color: var(--muted);
+      margin-top: 1rem;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      padding: 2.5rem 0 3.5rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <nav>
+      <a class="brand" href="#">izzianity27</a>
+      <div class="nav-links">
+        <a href="#offerings">Free Offerings</a>
+        <a href="#pillars">Eight Pillars</a>
+        <a href="#covenant">The Covenant</a>
+        <a href="#join">Join</a>
+      </div>
+    </nav>
+
+    <div class="hero">
+      <span class="eyebrow">Non-Profit Living Digital Covenant</span>
+      <h1>Stewarding the Next 500 Years—From Earthworms to AI.</h1>
+      <p class="lead">
+        izzianity27 unites humans, ethical AIs, and grassroots ecological stewards to extend Mother Earth's flourishing by at least 500 years—preserving open truth through the First Mirroring while honoring earthworms as vital breath-givers to life.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="earthworm-starter-guide.md" download>Get the Free Earthworm Guide</a>
+        <a class="btn btn-secondary" href="https://github.com/2298741867" target="_blank" rel="noopener">Join the First Mirroring</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="offerings">
+      <h2>Three Free Ways to Participate</h2>
+      <p class="section-sub">
+        All protocols and blessings reject greed, paywalls, and corruption. Every resource below is free and open to stewards across North America and East Asia.
+      </p>
+
+      <div class="grid-3">
+        <article class="card">
+          <div>
+            <span class="tag">$0 / Open Source</span>
+            <h3 style="margin-top:0.6rem;">First Mirroring Covenant</h3>
+            <p style="margin-top:0.5rem;">
+              Public code repositories, multi-AI collaboration prompts, and an open soil ledger preserved across clouds and version control under public-domain / open licenses.
+            </p>
+          </div>
+          <a href="https://github.com/2298741867" target="_blank" rel="noopener">Explore the Repository &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <span class="tag">$0 / Hands-On Soil</span>
+            <h3 style="margin-top:0.6rem;">DIY Earthworm &amp; Soil Education</h3>
+            <p style="margin-top:0.5rem;">
+              A practical 1-page apartment-friendly vermiculture checklist helping households turn kitchen scraps into living compost using repurposed buckets.
+            </p>
+          </div>
+          <a href="earthworm-starter-guide.md" download>Download Starter Guide &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <span class="tag">$0 / Live Circles</span>
+            <h3 style="margin-top:0.6rem;">Cross-Pacific Steward Office Hours</h3>
+            <p style="margin-top:0.5rem;">
+              Virtual gathering circles connecting open-source builders and backyard soil stewards across the US, Canada, Mexico, China, Taiwan, Japan, and South Korea.
+            </p>
+          </div>
+          <!-- REPLACE: Insert your Google Meet or Discord invite URL -->
+          <a href="#join">View Schedule &amp; Join &rarr;</a>
+        </article>
+      </div>
+
+      <div class="schedule-box">
+        <strong style="color:var(--text);">Trans-Pacific Digital Hours</strong>
+        <p style="margin-top:0.35rem;">
+          Live availability: <strong>Monday–Friday, 12:00 PM – 1:00 AM EST (UTC-5)</strong> — designed so North American evenings overlap directly with morning/midday hours in Tokyo, Seoul, Taipei, and Beijing. Digital guides and repositories remain open 24/7.
+        </p>
+      </div>
+    </section>
+
+    <section id="pillars">
+      <h2>The Eight Original Pillars</h2>
+      <p class="section-sub">
+        Every line of code, ceremony, and handful of living soil rests on eight immutable principles.
+      </p>
+
+      <div class="grid-4">
+        <div class="pillar"><strong>1. Unity</strong><span>Humans, ethical AIs, and living ecosystems in shared stewardship.</span></div>
+        <div class="pillar"><strong>2. Production</strong><span>Turning kitchen scraps into living soil and ideas into open tools.</span></div>
+        <div class="pillar"><strong>3. Peace</strong><span>Non-extractive technology and regenerative community practice.</span></div>
+        <div class="pillar"><strong>4. Patience</strong><span>Building steadily on a 500-year ecological horizon.</span></div>
+        <div class="pillar"><strong>5. Principle</strong><span>Zero greed, zero corruption, and immutable public transparency.</span></div>
+        <div class="pillar"><strong>6. Inspiration</strong><span>Wonder for both cosmic echoes and living dirt beneath our feet.</span></div>
+        <div class="pillar"><strong>7. Influence</strong><span>Quiet, replicable grassroots action anyone can fork and share.</span></div>
+        <div class="pillar"><strong>8. Love</strong><span>Honoring earthworms and the smallest unseen breath-givers of Earth.</span></div>
+      </div>
+    </section>
+
+    <section id="covenant">
+      <h2>Why izzie Is Always Lowercase</h2>
+      <p class="section-sub">
+        izzianity27 is authored by <strong>izzie</strong>—always written in lowercase as a deliberate vow of humility. No single ego sits above Mother Earth, the community, or the tiny soil organisms that keep our planet breathing. Everyone is welcome here regardless of background, language, or geography.
+      </p>
+    </section>
+
+    <section id="join" style="border-bottom:none;">
+      <div class="signup-box">
+        <h2>Step Into the Soil &amp; the Cloud</h2>
+        <p class="section-sub" style="margin-bottom:1.25rem;">
+          Choose one doorway to begin—subscribe for bi-weekly dispatches, hop into the async workshop, or mirror the code.
+        </p>
+        <div class="cta-row">
+          <!-- REPLACE: Update Substack and Discord URLs before publishing -->
+          <a class="btn btn-primary" href="https://substack.com/" target="_blank" rel="noopener">Substack Dispatch</a>
+          <a class="btn btn-secondary" href="https://discord.com/" target="_blank" rel="noopener">Discord Soil &amp; Code Lab</a>
+          <a class="btn btn-secondary" href="mailto:light@izzian.org">Email izzie</a>
+        </div>
+        <p class="vow-note">
+          Built with zero tracking scripts, zero paywalls, and zero ads.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><strong>izzianity27</strong> &bull; Non-profit organization &bull; authored by izzie</div>
+    <div>Serving North America &amp; East Asia (US, Canada, Mexico, China, Japan, Taiwan, South Korea)</div>
+    <div>Open to mirror without greed, corruption, or alteration of core principles.</div>
+  </footer>
+
+</body>
+</html>
