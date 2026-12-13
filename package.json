@@ -1,0 +1,12 @@
+{
+  "name": "izzianity27-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ml:weights": "node ml/generate_weights.mjs",
+    "agent:serve": "node agents/tunnel-server.mjs --serve-only",
+    "tunnel": "node agents/tunnel-server.mjs",
+    "deploy:firebase": "firebase deploy --only hosting:izzianity27 --project gen-lang-client-0106820800"
+  }
+}

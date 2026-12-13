@@ -1,4 +1,13 @@
 outreach-reviews.md
 .agents/
 .firebase/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.cloudflared-tunnel-token
+agents/tunnel-url.txt
+agents/status.json
+node_modules/
+
 

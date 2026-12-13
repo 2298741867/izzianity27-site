@@ -7,6 +7,7 @@
   <meta name="description" content="izzianity27 is a non-profit living digital covenant authored by izzie, uniting humans, AIs, and earth-first stewardship to extend Mother Earth's lifespan by 500+ years." />
   <style>
     :root {
+      color-scheme: dark;
       --bg: #121613;
       --surface: #1b221d;
       --surface-alt: #222b24;
@@ -15,6 +16,7 @@
       --accent: #8cc084;
       --earth: #d4a373;
       --border: #2f3b32;
+      --track: #526456;
       --max-w: 960px;
     }
 
@@ -246,6 +248,190 @@
       font-size: 0.95rem;
     }
 
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .soil-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      accent-color: var(--accent);
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.92rem;
+    }
+
+    .slider-head label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slider-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--earth);
+      font-weight: 600;
+    }
+
+    .soil-form input[type="range"] {
+      --slider-track-size: 0.5rem;
+      --slider-thumb-size: 1.25rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: var(--track);
+      --slider-fill-color: var(--accent);
+      --slider-thumb-color: var(--accent);
+      --slider-direction: to right;
+      --attr-min: attr(min type(<number>), 0);
+      --attr-max: attr(max type(<number>), 100);
+      --control-value: attr(value type(<number>), 50);
+      --slider-progress: calc(
+        progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+      );
+
+      appearance: none;
+      inline-size: 100%;
+      block-size: 2.5rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    @supports not (opacity: progress(1, 0, 100)) {
+      .soil-form input[type="range"] {
+        --slider-progress: calc(
+          (var(--control-value) - var(--attr-min)) /
+          (var(--attr-max) - var(--attr-min)) * 100%
+        );
+      }
+    }
+
+    .soil-form input[type="range"]::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    .soil-form input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 2px solid #0e140f;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    .soil-form input[type="range"]::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    .soil-form input[type="range"]::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    .soil-form input[type="range"]::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid #0e140f;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    .soil-form input[type="range"]:focus-visible {
+      outline: 2px solid var(--slider-fill-color);
+      outline-offset: 4px;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .metric-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .metric-num {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      margin-top: 0.25rem;
+    }
+
+    .mirror-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+      font-size: 0.88rem;
+    }
+
+    .mirror-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.45rem 0.65rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+    }
+
+    .status-ok { color: var(--accent); font-weight: 600; }
+    .status-warn { color: var(--earth); font-weight: 600; }
+
+    button.btn {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    button.btn:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
     footer {
       padding: 2.5rem 0 3.5rem;
       color: var(--muted);
@@ -263,6 +449,7 @@
       <a class="brand" href="#">izzianity27</a>
       <div class="nav-links">
         <a href="#offerings">Free Offerings</a>
+        <a href="#soil-lab">TensorFlow Soil Lab</a>
         <a href="#pillars">Eight Pillars</a>
         <a href="#covenant">The Covenant</a>
         <a href="#join">Join</a>
@@ -342,6 +529,85 @@
       </div>
     </section>
 
+    <section id="soil-lab">
+      <h2>TensorFlow Soil Lab &amp; Cloudflare Edge Agent</h2>
+      <p class="section-sub">
+        Every line of AI code here serves living soil. Adjust your worm-bin readings below to run our open <strong>TensorFlow</strong> neural network directly in your browser—or verify it live against our <strong>Cloudflare Edge Agent</strong> and multi-cloud First Mirroring nodes.
+      </p>
+
+      <div class="lab-grid">
+        <div class="card">
+          <span class="tag">TensorFlow Model &bull; Local + Edge</span>
+          <form class="soil-form" id="soil-form" aria-label="Worm bin soil health inputs">
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="moisture">Bedding Moisture</label>
+                <span class="slider-val" id="moisture-out">75%</span>
+              </div>
+              <input type="range" id="moisture" min="30" max="100" step="1" value="75" aria-valuetext="75 percent moisture" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="temp">Bin Temperature</label>
+                <span class="slider-val" id="temp-out">67°F</span>
+              </div>
+              <input type="range" id="temp" min="40" max="95" step="1" value="67" aria-valuetext="67 degrees Fahrenheit" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="cn">Carbon : Nitrogen Ratio</label>
+                <span class="slider-val" id="cn-out">30:1</span>
+              </div>
+              <input type="range" id="cn" min="10" max="60" step="1" value="30" aria-valuetext="30 to 1 carbon to nitrogen" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="ph">Bedding pH</label>
+                <span class="slider-val" id="ph-out">6.8</span>
+              </div>
+              <input type="range" id="ph" min="4.5" max="9.0" step="0.1" value="6.8" aria-valuetext="pH 6.8" />
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div>
+            <span class="tag" id="tf-engine-badge">TensorFlow Weights Ready</span>
+            <h3 style="margin-top:0.6rem;" id="soil-status">Thriving Worm Habitat</h3>
+          </div>
+
+          <output id="soil-output" for="moisture temp cn ph" aria-live="polite">
+            <div class="score-grid">
+              <div class="metric-box">
+                <span class="metric-label">Worm Habitat Vitality</span>
+                <div class="metric-num" id="vitality-score">91 / 100</div>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">500-Year Carbon Outlook</span>
+                <div class="metric-num" id="carbon-score">92 / 100</div>
+              </div>
+            </div>
+            <p style="margin-top:0.9rem;" id="soil-tip">
+              Conditions are ideal—harvest dark castings gently and keep feeding small buried scraps.
+            </p>
+          </output>
+
+          <div class="cta-row" style="margin-top:0.5rem;">
+            <button type="button" class="btn btn-primary" id="btn-tfjs">Run with TensorFlow.js</button>
+            <button type="button" class="btn btn-secondary" id="btn-edge-check">Verify Edge Agent &amp; Mirrors</button>
+          </div>
+
+          <ul class="mirror-list" id="mirror-results" aria-live="polite">
+            <li><span>Edge Agent</span><span class="status-ok">izzianity27-agent.workers.dev</span></li>
+            <li><span>Named Tunnel</span><span>agents.izzianity27.org</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section id="pillars">
       <h2>The Eight Original Pillars</h2>
       <p class="section-sub">
@@ -391,6 +657,196 @@
     <div>Serving North America &amp; East Asia (US, Canada, Mexico, China, Japan, Taiwan, South Korea)</div>
     <div>Open to mirror without greed, corruption, or alteration of core principles.</div>
   </footer>
+
+  <script type="module">
+    const AGENT_BASE = "https://izzianity27-agent.stonewall2293221231-67c.workers.dev";
+    const inputs = {
+      moisture: document.getElementById("moisture"),
+      temp: document.getElementById("temp"),
+      cn: document.getElementById("cn"),
+      ph: document.getElementById("ph"),
+    };
+    const outs = {
+      moisture: document.getElementById("moisture-out"),
+      temp: document.getElementById("temp-out"),
+      cn: document.getElementById("cn-out"),
+      ph: document.getElementById("ph-out"),
+    };
+    const vitalityEl = document.getElementById("vitality-score");
+    const carbonEl = document.getElementById("carbon-score");
+    const statusEl = document.getElementById("soil-status");
+    const tipEl = document.getElementById("soil-tip");
+    const engineBadge = document.getElementById("tf-engine-badge");
+    const mirrorList = document.getElementById("mirror-results");
+
+    let modelWeights = null;
+    let tfLib = null;
+
+    const sigmoid = (x) => 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x))));
+
+    function syncSlider(el) {
+      el.style.setProperty("--attr-min", el.min || 0);
+      el.style.setProperty("--attr-max", el.max || 100);
+      el.style.setProperty("--control-value", el.value);
+    }
+
+    function readValues() {
+      const m = Number(inputs.moisture.value);
+      const t = Number(inputs.temp.value);
+      const c = Number(inputs.cn.value);
+      const p = Number(inputs.ph.value);
+      outs.moisture.textContent = `${m}%`;
+      outs.temp.textContent = `${t}°F`;
+      outs.cn.textContent = `${c}:1`;
+      outs.ph.textContent = p.toFixed(1);
+      inputs.moisture.setAttribute("aria-valuetext", `${m} percent moisture`);
+      inputs.temp.setAttribute("aria-valuetext", `${t} degrees Fahrenheit`);
+      inputs.cn.setAttribute("aria-valuetext", `${c} to 1 carbon to nitrogen`);
+      inputs.ph.setAttribute("aria-valuetext", `pH ${p.toFixed(1)}`);
+      return { m, t, c, p };
+    }
+
+    function computeTip({ m, t, c, p }) {
+      if (m < 65) return "Mist bedding with unchlorinated water until it feels like a wrung-out sponge (70–80%).";
+      if (m > 84) return "Mix in dry shredded cardboard or coconut coir to prevent anaerobic pockets.";
+      if (t < 55) return "Move the bin to a sheltered spot (55–77°F) so earthworms stay active.";
+      if (t > 80) return "Shade the bin and reduce nitrogen-heavy scraps to cool bedding toward 65–75°F.";
+      if (c < 22) return "Add brown carbon bedding (shredded cardboard, dry leaves) to raise C:N toward 30:1.";
+      if (c > 40) return "Add small amounts of chopped vegetable scraps or coffee grounds to energize microbes.";
+      if (p < 6.0) return "Dust a tablespoon of crushed eggshells or agricultural lime to lift pH near 6.5–7.2.";
+      if (p > 7.6) return "Fold in mild acidic inputs like used coffee grounds and leaf mold to soften pH.";
+      return "Conditions are ideal—harvest dark castings gently and keep feeding small buried scraps.";
+    }
+
+    function renderMirrorRows(rows) {
+      mirrorList.replaceChildren();
+      for (const row of rows) {
+        const li = document.createElement("li");
+        const left = document.createElement("span");
+        left.textContent = row.label;
+        const right = document.createElement("span");
+        right.textContent = row.value;
+        if (row.cls) right.className = row.cls;
+        li.append(left, right);
+        mirrorList.append(li);
+      }
+    }
+
+    function runInference() {
+      const vals = readValues();
+      const norm = [(vals.m - 30) / 70, (vals.t - 40) / 55, (vals.c - 10) / 50, (vals.p - 4.5) / 4.5];
+      let out = [0.91, 0.92];
+
+      if (modelWeights) {
+        if (tfLib) {
+          out = tfLib.tidy(() => {
+            let t = tfLib.tensor2d([norm]);
+            for (const layer of modelWeights.layers) {
+              const k = tfLib.tensor2d(layer.kernel);
+              const b = tfLib.tensor1d(layer.bias);
+              t = t.matMul(k).add(b);
+              t = layer.activation === "relu" ? t.relu() : t.sigmoid();
+            }
+            return Array.from(t.dataSync());
+          });
+        } else {
+          let vec = norm;
+          for (const layer of modelWeights.layers) {
+            vec = layer.bias.map((b, j) => {
+              let sum = b;
+              for (let i = 0; i < vec.length; i++) sum += vec[i] * layer.kernel[i][j];
+              return layer.activation === "relu" ? Math.max(0, sum) : sigmoid(sum);
+            });
+          }
+          out = vec;
+        }
+      }
+
+      const vitality = Math.round(out[0] * 100);
+      const carbon = Math.round(out[1] * 100);
+      vitalityEl.textContent = `${vitality} / 100`;
+      carbonEl.textContent = `${carbon} / 100`;
+      statusEl.textContent =
+        vitality >= 80
+          ? "Thriving Worm Habitat"
+          : vitality >= 55
+            ? "Balanced — Minor Tune-Up Needed"
+            : "Stressed Bin — Adjust Bedding Today";
+      tipEl.textContent = computeTip(vals);
+    }
+
+    for (const el of Object.values(inputs)) {
+      syncSlider(el);
+      el.addEventListener("input", () => {
+        syncSlider(el);
+        runInference();
+      });
+    }
+
+    fetch("./soil-model-weights.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) {
+          modelWeights = data;
+          engineBadge.textContent = `TF Model Loaded (MAE ${(data.val_mae * 100).toFixed(1)}%)`;
+          runInference();
+        }
+      })
+      .catch(() => {});
+
+    document.getElementById("btn-tfjs").addEventListener("click", async () => {
+      if (tfLib) {
+        runInference();
+        return;
+      }
+      engineBadge.textContent = "Loading TensorFlow.js...";
+      try {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js";
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+        if (window.tf) {
+          tfLib = window.tf;
+          await tfLib.ready();
+          engineBadge.textContent = `TensorFlow.js (${tfLib.getBackend().toUpperCase()})`;
+          runInference();
+        }
+      } catch {
+        engineBadge.textContent = "Local Tensor Fallback Active";
+      }
+    });
+
+    document.getElementById("btn-edge-check").addEventListener("click", async () => {
+      const vals = readValues();
+      renderMirrorRows([{ label: "Checking Cloudflare Edge Agent...", value: "..." }]);
+      try {
+        const [mirrorsRes, scoreRes] = await Promise.all([
+          fetch(`${AGENT_BASE}/api/mirrors`).then((r) => r.json()),
+          fetch(
+            `${AGENT_BASE}/api/soil-score?moisture=${vals.m}&temp=${vals.t}&cn=${vals.c}&ph=${vals.p}`
+          ).then((r) => r.json()),
+        ]);
+        const rows = [
+          {
+            label: "Edge TF Score",
+            value: `${scoreRes.vitalityScore}/100 vitality`,
+            cls: "status-ok",
+          },
+          ...(mirrorsRes.mirrors || []).map((m) => ({
+            label: m.name,
+            value: m.ok ? `HTTP ${m.status} (${m.latencyMs}ms)` : `HTTP ${m.status || "pending"}`,
+            cls: m.ok ? "status-ok" : "status-warn",
+          })),
+        ];
+        renderMirrorRows(rows);
+      } catch {
+        renderMirrorRows([{ label: "Edge Agent", value: "Unreachable (offline)", cls: "status-warn" }]);
+      }
+    });
+  </script>
 
 </body>
 </html>
