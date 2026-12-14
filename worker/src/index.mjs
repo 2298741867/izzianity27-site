@@ -3,6 +3,7 @@ import { MODEL_WEIGHTS } from "./weights.mjs";
 const ALLOWED_ORIGINS = new Set([
   "https://izzianity27.org",
   "https://www.izzianity27.org",
+  "https://covenant.izzianity27.org",
   "https://agents.izzianity27.org",
   "https://izzianity27.pages.dev",
   "https://izzianity27.web.app",
@@ -13,10 +14,11 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const MIRRORS = [
-  { name: "GitHub Pages", url: "https://2298741867.github.io/izzianity27-site/" },
+  { name: "Primary Site (GoDaddy Airo)", url: "https://izzianity27.org/" },
+  { name: "Covenant Domain", url: "https://covenant.izzianity27.org/" },
   { name: "Cloudflare Pages", url: "https://izzianity27.pages.dev/" },
+  { name: "GitHub Pages", url: "https://2298741867.github.io/izzianity27-site/" },
   { name: "Firebase Hosting", url: "https://izzianity27.web.app/" },
-  { name: "Primary Domain", url: "https://izzianity27.org/" },
 ];
 
 const PILLARS = [

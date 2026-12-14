@@ -1,9 +1,14 @@
 # izzianity27 — Cloudflare Terraform Stack
-# Provisions:
-#   - Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`)
-#   - Tunnel ingress routing `agents.izzianity27.org` -> `http://127.0.0.1:4174`
-#   - Proxied DNS CNAME for `agents.izzianity27.org`
-#   - Cloudflare Pages custom domains (`izzianity27.org`, `www.izzianity27.org`)
+# Provisions & manages:
+#   - GoDaddy Airo primary site DNS (DNS-only / grey-cloud to avoid Error 1034 on GoDaddy BYOIP):
+#       * izzianity27.org     A     160.153.0.186   (proxied = false)
+#       * www.izzianity27.org CNAME izzianity27.org (proxied = false)
+#   - Cloudflare Pages Earthworm / Digital Covenant site:
+#       * covenant.izzianity27.org CNAME izzianity27.pages.dev (proxied = true)
+#       * Pages custom domain: covenant.izzianity27.org
+#   - Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`):
+#       * agents.izzianity27.org -> http://127.0.0.1:4174
+# Leaves all Outlook/Microsoft 365 email records (MX, SPF, DKIM, DMARC) untouched.
 
 terraform {
   required_version = ">= 1.11.0"
@@ -47,6 +52,18 @@ variable "domain_name" {
   default     = "izzianity27.org"
 }
 
+variable "godaddy_airo_ip" {
+  description = "GoDaddy Airo BYOIP address for the primary site (must stay DNS-only / proxied = false)"
+  type        = string
+  default     = "160.153.0.186"
+}
+
+variable "covenant_subdomain" {
+  description = "Subdomain serving the Cloudflare Pages Earthworm / Digital Covenant site"
+  type        = string
+  default     = "covenant"
+}
+
 variable "tunnel_hostname" {
   description = "Public hostname for the izzianity27 Cloudflare Agent Tunnel"
   type        = string
@@ -58,6 +75,47 @@ variable "local_origin_url" {
   type        = string
   default     = "http://127.0.0.1:4174"
 }
+
+# --- GoDaddy Airo primary site (DNS-only: proxied = false avoids Error 1034 on GoDaddy BYOIP) ---
+
+resource "cloudflare_record" "izzianity27_apex" {
+  zone_id = var.cloudflare_zone_id
+  name    = "@"
+  type    = "A"
+  content = var.godaddy_airo_ip
+  proxied = false
+  comment = "Managed by Terraform: GoDaddy Airo primary site (DNS-only)"
+}
+
+resource "cloudflare_record" "izzianity27_www" {
+  zone_id = var.cloudflare_zone_id
+  name    = "www"
+  type    = "CNAME"
+  content = var.domain_name
+  proxied = false
+  comment = "Managed by Terraform: GoDaddy Airo www (DNS-only)"
+}
+
+# --- Cloudflare Pages Earthworm / Digital Covenant site on covenant.izzianity27.org ---
+
+resource "cloudflare_record" "izzianity27_covenant_dns" {
+  zone_id = var.cloudflare_zone_id
+  name    = var.covenant_subdomain
+  type    = "CNAME"
+  content = "${var.pages_project_name}.pages.dev"
+  proxied = true
+  comment = "Managed by Terraform: izzianity27 Cloudflare Pages covenant site"
+}
+
+resource "cloudflare_pages_domain" "izzianity27_covenant" {
+  account_id   = var.cloudflare_account_id
+  project_name = var.pages_project_name
+  domain       = "${var.covenant_subdomain}.${var.domain_name}"
+
+  depends_on = [cloudflare_record.izzianity27_covenant_dns]
+}
+
+# --- Permanent named Cloudflare Tunnel for agents.izzianity27.org ---
 
 resource "random_id" "tunnel_secret" {
   byte_length = 32
@@ -93,16 +151,17 @@ resource "cloudflare_record" "izzianity27_tunnel_dns" {
   comment = "Managed by Terraform: izzianity27 agent tunnel"
 }
 
-resource "cloudflare_pages_domain" "izzianity27_apex" {
-  account_id   = var.cloudflare_account_id
-  project_name = var.pages_project_name
-  domain       = var.domain_name
+output "primary_site_urls" {
+  description = "GoDaddy Airo primary site URLs (DNS-only)"
+  value = [
+    "https://${var.domain_name}",
+    "https://www.${var.domain_name}",
+  ]
 }
 
-resource "cloudflare_pages_domain" "izzianity27_www" {
-  account_id   = var.cloudflare_account_id
-  project_name = var.pages_project_name
-  domain       = "www.${var.domain_name}"
+output "covenant_site_url" {
+  description = "Cloudflare Pages Earthworm / Digital Covenant site URL"
+  value       = "https://${cloudflare_pages_domain.izzianity27_covenant.domain}"
 }
 
 output "tunnel_id" {
@@ -119,12 +178,4 @@ output "tunnel_token" {
 output "tunnel_url" {
   description = "Permanent HTTPS URL routed to the local izzianity27 agent server"
   value       = "https://${var.tunnel_hostname}"
-}
-
-output "pages_domains" {
-  description = "Custom domains attached to the izzianity27 Cloudflare Pages project"
-  value = [
-    cloudflare_pages_domain.izzianity27_apex.domain,
-    cloudflare_pages_domain.izzianity27_www.domain,
-  ]
 }
