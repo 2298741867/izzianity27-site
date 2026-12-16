@@ -6,6 +6,9 @@
   "scripts": {
     "ml:weights": "node ml/generate_weights.mjs",
     "agent:serve": "node agents/tunnel-server.mjs --serve-only",
+    "agent:gateway": "node agents/agent-gateway.mjs",
+    "agent:webhooks": "node agents/webhook-server.mjs",
+    "test": "node --test tests/*.test.mjs",
     "tunnel": "node agents/tunnel-server.mjs",
     "deploy:firebase": "firebase deploy --only hosting:izzianity27 --project gen-lang-client-0106820800"
   }

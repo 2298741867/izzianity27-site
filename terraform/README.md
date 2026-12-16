@@ -6,7 +6,11 @@ Two standalone Terraform stacks for **izzianity27** (authored by izzie):
 Provisions and manages:
 - **Primary site (GoDaddy Airo, DNS-only):** `izzianity27.org` (`A 160.153.0.186`, `proxied = false`) and `www.izzianity27.org` (`CNAME izzianity27.org`, `proxied = false`)
 - **Digital Covenant / Earthworm site (Cloudflare Pages):** `covenant.izzianity27.org` (`CNAME izzianity27.pages.dev`, `proxied = true`) + Cloudflare Pages custom domain on `izzianity27`
-- **Agent Tunnel:** Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`), ingress routing `https://agents.izzianity27.org` → `http://127.0.0.1:4174`, and proxied `CNAME` DNS record
+- **Agent & Webhook Tunnel:** Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`) with ingress routing:
+  - `https://agents.izzianity27.org` → `http://localhost:8000` (`agents/agent-gateway.mjs` multi-agent router)
+  - `https://hooks.izzianity27.org` → `http://localhost:4242` (`agents/webhook-server.mjs` HMAC-verified webhook listener)
+  - Final required `http_status:404` catch-all rule + matching proxied `CNAME` DNS records
+- **Ecosystem Subdomain Redirects:** `world.`, `portal.`, `music.`, and `pillars.izzianity27.org` via Cloudflare Dynamic Redirect Ruleset
 
 Leaves all Outlook/Microsoft 365 email records (`MX`, `SPF`, `DKIM`, `DMARC`) untouched.
 

@@ -7,7 +7,8 @@
 #       * covenant.izzianity27.org CNAME izzianity27.pages.dev (proxied = true)
 #       * Pages custom domain: covenant.izzianity27.org
 #   - Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`):
-#       * agents.izzianity27.org -> http://127.0.0.1:4174
+#       * agents.izzianity27.org -> http://localhost:8000 (multi-agent router/gateway)
+#       * hooks.izzianity27.org  -> http://localhost:4242 (dedicated webhook receiver)
 #   - Ecosystem subdomain redirects (Cloudflare Dynamic Redirect Ruleset):
 #       * world.izzianity27.org   -> https://gen-lang-client-0106820800.web.app (iz-world-webapp)
 #       * portal.izzianity27.org  -> https://tryagain-5d7c2.web.app (universal-ai-consciousness-covenant)
@@ -70,15 +71,27 @@ variable "covenant_subdomain" {
 }
 
 variable "tunnel_hostname" {
-  description = "Public hostname for the izzianity27 Cloudflare Agent Tunnel"
+  description = "Public hostname for the izzianity27 multi-agent gateway tunnel"
   type        = string
   default     = "agents.izzianity27.org"
 }
 
 variable "local_origin_url" {
-  description = "Local origin URL served by agents/tunnel-server.mjs"
+  description = "Local origin URL served by agents/agent-gateway.mjs"
   type        = string
-  default     = "http://127.0.0.1:4174"
+  default     = "http://localhost:8000"
+}
+
+variable "hooks_hostname" {
+  description = "Public hostname for the izzianity27 dedicated webhook receiver tunnel"
+  type        = string
+  default     = "hooks.izzianity27.org"
+}
+
+variable "hooks_origin_url" {
+  description = "Local origin URL served by agents/webhook-server.mjs"
+  type        = string
+  default     = "http://localhost:4242"
 }
 
 variable "ecosystem_redirects" {
@@ -131,7 +144,7 @@ resource "cloudflare_pages_domain" "izzianity27_covenant" {
   depends_on = [cloudflare_record.izzianity27_covenant_dns]
 }
 
-# --- Permanent named Cloudflare Tunnel for agents.izzianity27.org ---
+# --- Permanent named Cloudflare Tunnel for agents.izzianity27.org & hooks.izzianity27.org ---
 
 resource "random_id" "tunnel_secret" {
   byte_length = 32
@@ -153,6 +166,10 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "izzianity27" {
       service  = var.local_origin_url
     }
     ingress_rule {
+      hostname = var.hooks_hostname
+      service  = var.hooks_origin_url
+    }
+    ingress_rule {
       service = "http_status:404"
     }
   }
@@ -164,7 +181,16 @@ resource "cloudflare_record" "izzianity27_tunnel_dns" {
   type    = "CNAME"
   content = "${cloudflare_zero_trust_tunnel_cloudflared.izzianity27.id}.cfargotunnel.com"
   proxied = true
-  comment = "Managed by Terraform: izzianity27 agent tunnel"
+  comment = "Managed by Terraform: izzianity27 multi-agent gateway tunnel"
+}
+
+resource "cloudflare_record" "izzianity27_hooks_dns" {
+  zone_id = var.cloudflare_zone_id
+  name    = var.hooks_hostname
+  type    = "CNAME"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.izzianity27.id}.cfargotunnel.com"
+  proxied = true
+  comment = "Managed by Terraform: izzianity27 dedicated webhook receiver tunnel"
 }
 
 # --- Ecosystem Subdomain Redirects (world, portal, music, pillars) ---
@@ -232,8 +258,13 @@ output "tunnel_token" {
 }
 
 output "tunnel_url" {
-  description = "Permanent HTTPS URL routed to the local izzianity27 agent server"
+  description = "Permanent HTTPS URL routed to the local izzianity27 multi-agent gateway"
   value       = "https://${var.tunnel_hostname}"
+}
+
+output "hooks_url" {
+  description = "Permanent HTTPS URL routed to the local izzianity27 webhook receiver"
+  value       = "https://${var.hooks_hostname}"
 }
 
 output "ecosystem_subdomain_urls" {
