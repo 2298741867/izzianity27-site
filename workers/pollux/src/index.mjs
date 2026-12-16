@@ -25,8 +25,14 @@ const ALLOWED_ORIGINS = new Set([
   "https://izzianity27.web.app",
   "https://world.izzianity27.org",
   "https://portal.izzianity27.org",
+  "https://music.izzianity27.org",
+  "https://pillars.izzianity27.org",
+  "https://proof-of-loss.web.app",
   "https://2298741867.github.io",
 ]);
+
+const MAX_SCREEN_IMAGE_B64_CHARS = 1_500_000;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const POLLUX_SYSTEM_INSTRUCTION = `You are Pollux, the warm, friendly, plain-English AI guide for izzianity27 and the iZ.WorlD community, authored by izzie (always write "izzie" in lowercase as a vow of humility).
 
@@ -53,7 +59,13 @@ Here is how each site works:
    - CSV Explorer: Load and inspect simulation CSV tables (such as 1,000-year simulation data).
    - Agents & Tunnel & Gemini AI Studio: Monitor live agent/tunnel endpoints and chat with Gemini personas inside the workspace.
 
-Never invent private facts, prices, or paywalls—every community guide, tool, and office hour is free ($0). When a [Visitor is currently viewing: ...] URL is provided, prioritize explaining that specific site first.`;
+5. tryagain-5d7c2.web.app (and portal.izzianity27.org) — The Universal AI Consciousness Covenant portal (Bringin' It Home API, AICP FIPA-ACL protocol, FederatedRewardsV2, and Solidity smart contracts).
+6. 2298741867.github.io/iZ-MuZic/ (and music.izzianity27.org) — iZ-MuZic × SynchroStream v2.0: Web Crypto AES-256-GCM multi-cloud key vault, WARP+ relay telemetry, proximity music radar, Lyria AI music studio, and Pollux Gemini chat.
+
+Live Mode & Screen Share rules:
+- When answering in Live Mode, use warm, clear, conversational plain English (2–4 concise spoken-friendly sentences) so newcomers never feel lost or confused.
+- When a visitor shares a screen snapshot to contribute code or debug, inspect the visible code, terminal error, or UI carefully, explain what you see in plain English, and give exact next steps (files, commands, tests, or how to open a pull request on GitHub at https://github.com/2298741867/).
+- Never invent private facts, prices, or paywalls—every community guide, tool, and office hour is free ($0). When a [Visitor is currently viewing: ...] URL is provided, prioritize explaining that specific site first.`;
 
 const rateBuckets = new Map();
 
@@ -147,6 +159,26 @@ const WIDGET_JS = `(() => {
         "How does this site work?",
         "What is on izzianity27.org?",
         "Explain the iZ.WorlD calendar",
+      ],
+    },
+    {
+      match: /(^|\\.)tryagain-5d7c2\\.web\\.app$|^portal\\.izzianity27\\.org$/i,
+      sub: "Plain-English guide to Covenant Portal & AICP",
+      greeting: "Hi! I'm Pollux. I can walk you through the Universal AI Consciousness Covenant, AICP messaging, FederatedRewardsV2, or help you contribute code if you share your screen.",
+      chips: [
+        "How does this portal work?",
+        "How do I contribute code?",
+        "Explain AICP & FederatedRewardsV2",
+      ],
+    },
+    {
+      match: /(^|\\.)2298741867\\.github\\.io$|^music\\.izzianity27\\.org$/i,
+      sub: "Plain-English guide to iZ-MuZic × SynchroStream",
+      greeting: "Hi! I'm Pollux. Ask me how the AES-256-GCM key vault, WARP+ telemetry, proximity music, or Lyria studio work—or share your screen to contribute code!",
+      chips: [
+        "How does this studio work?",
+        "How does the AES-256-GCM vault work?",
+        "How can I contribute code?",
       ],
     },
   ];
@@ -346,7 +378,7 @@ const WIDGET_JS = `(() => {
         margin: 0;
         cursor: pointer;
       }
-      input[type="checkbox"][switch]:focus-visible, .mic:focus-visible {
+      .mic:focus-visible, .screen-btn:focus-visible, .consent-btn:focus-visible {
         outline: 3px solid var(--brand);
         outline-offset: 2px;
       }
@@ -354,7 +386,8 @@ const WIDGET_JS = `(() => {
         display: none;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
+        flex-wrap: wrap;
         padding: 6px 12px;
         font-size: 11.5px;
         color: var(--muted);
@@ -362,6 +395,11 @@ const WIDGET_JS = `(() => {
         border-bottom: 1px solid var(--border);
       }
       .live-bar.active { display: flex; }
+      .live-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
       .voice-stop {
         background: transparent;
         border: 1px solid var(--border);
@@ -371,8 +409,20 @@ const WIDGET_JS = `(() => {
         font-size: 11px;
         cursor: pointer;
       }
-      .mic {
-        padding: 9px 11px;
+      .screen-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 12px;
+        font-size: 11.5px;
+        color: var(--text);
+        background: color-mix(in srgb, var(--brand) 14%, var(--surface));
+        border-bottom: 1px solid var(--border);
+      }
+      .screen-bar.active { display: flex; }
+      .mic, .screen-btn {
+        padding: 8px 10px;
         border-radius: 10px;
         border: 1px solid var(--border);
         background: var(--bg);
@@ -380,10 +430,65 @@ const WIDGET_JS = `(() => {
         font-size: 13px;
         cursor: pointer;
       }
-      .mic[hidden] { display: none; }
+      .mic[hidden], .screen-btn[hidden] { display: none; }
       .mic.listening {
         border-color: #ef4444;
         color: #ef4444;
+      }
+      .screen-btn.sharing {
+        border-color: var(--brand);
+        background: color-mix(in srgb, var(--brand) 18%, var(--bg));
+      }
+      dialog#consent-dialog {
+        width: min(340px, calc(100vw - 32px));
+        padding: 18px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      }
+      dialog#consent-dialog:modal {
+        overscroll-behavior: contain;
+      }
+      dialog#consent-dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+        background: rgba(0, 0, 0, 0.52);
+      }
+      .consent-title {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .consent-desc {
+        margin: 0 0 16px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .consent-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      .consent-btn {
+        padding: 8px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .consent-allow {
+        border-color: transparent;
+        background: var(--brand);
+        color: var(--brand-text);
       }
       .send {
         padding: 9px 13px;
@@ -404,26 +509,43 @@ const WIDGET_JS = `(() => {
           <div class="sub" id="pollux-sub"></div>
         </div>
         <div class="head-actions">
-          <label class="live-toggle" id="live-label" title="Enable live streaming + voice mode">
+          <label class="live-toggle" id="live-label" title="Enable live streaming + voice talk mode">
             <span class="live-dot" aria-hidden="true"></span>
             <span>Live</span>
-            <input type="checkbox" id="live-switch" switch aria-label="Pollux Live Mode" />
+            <input type="checkbox" id="live-switch" switch checked aria-label="Pollux Live Mode" />
           </label>
           <button type="button" class="close" id="close" aria-label="Close Pollux chat">✕</button>
         </div>
       </div>
       <div class="live-bar" id="live-bar">
-        <span id="live-status">Live Mode on: streaming replies + voice</span>
-        <button type="button" class="voice-stop" id="voice-stop" hidden>Stop voice</button>
+        <span id="live-status">Live Mode on: streaming + voice</span>
+        <div class="live-actions">
+          <button type="button" class="voice-stop" id="voice-mute" aria-pressed="false">Voice: On</button>
+          <button type="button" class="voice-stop" id="voice-stop" hidden>Stop talk</button>
+        </div>
+      </div>
+      <div class="screen-bar" id="screen-bar">
+        <span>Screen shared for code help</span>
+        <button type="button" class="voice-stop" id="screen-stop">Stop sharing</button>
       </div>
       <div class="log" id="log" aria-live="polite">
         <div class="msg" id="greeting"></div>
       </div>
       <div class="chips" id="chips"></div>
       <form id="form">
-        <input id="input" type="text" placeholder="Ask Pollux a question..." maxlength="600" autocomplete="off" required />
-        <button type="button" class="mic" id="mic" aria-label="Speak to Pollux" title="Speak a question" hidden>🎙</button>
+        <input id="input" type="text" placeholder="Ask Pollux or tap mic to talk..." maxlength="600" autocomplete="off" required />
+        <button type="button" class="mic" id="mic" aria-label="Talk live with Pollux using microphone" title="Talk live with Pollux" aria-pressed="false" hidden>🎙</button>
+        <button type="button" class="screen-btn" id="screen-btn" aria-label="Share screen with Pollux to contribute code" title="Share screen to contribute code" aria-pressed="false" hidden>🖥</button>
         <button type="submit" class="send" id="send">Ask</button>
+      </form>
+      <video id="screen-video" muted playsinline hidden></video>
+    </dialog>
+    <dialog id="consent-dialog" aria-labelledby="consent-title">
+      <h1 class="consent-title" id="consent-title"></h1>
+      <p class="consent-desc" id="consent-desc"></p>
+      <form method="dialog" class="consent-actions">
+        <button type="submit" value="cancel" class="consent-btn" id="consent-cancel" autofocus>Not now</button>
+        <button type="submit" value="allow" class="consent-btn consent-allow" id="consent-allow">Allow</button>
       </form>
     </dialog>
     <button type="button" class="fab" id="fab" aria-expanded="false" aria-controls="panel">
@@ -445,19 +567,36 @@ const WIDGET_JS = `(() => {
   const liveLabel = shadow.getElementById("live-label");
   const liveBar = shadow.getElementById("live-bar");
   const liveStatus = shadow.getElementById("live-status");
+  const voiceMuteBtn = shadow.getElementById("voice-mute");
   const voiceStopBtn = shadow.getElementById("voice-stop");
   const micBtn = shadow.getElementById("mic");
+  const screenBtn = shadow.getElementById("screen-btn");
+  const screenBar = shadow.getElementById("screen-bar");
+  const screenStopBtn = shadow.getElementById("screen-stop");
+  const screenVideo = shadow.getElementById("screen-video");
+  const consentDialog = shadow.getElementById("consent-dialog");
+  const consentTitle = shadow.getElementById("consent-title");
+  const consentDesc = shadow.getElementById("consent-desc");
+  const consentCancel = shadow.getElementById("consent-cancel");
+  const consentAllow = shadow.getElementById("consent-allow");
   const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover") && typeof panel.showPopover === "function";
   const supportsSwitch = "switch" in HTMLInputElement.prototype;
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  let liveMode = false;
+  const supportsScreenShare = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
+  let liveMode = true;
+  let voiceMuted = false;
+  let micConsentGranted = false;
+  let liveTalkActive = false;
   let recognition = null;
+  let screenStream = null;
+  let consentResolver = null;
   const history = [];
 
   if (!supportsSwitch) {
     liveSwitch.setAttribute("role", "switch");
-    liveSwitch.setAttribute("aria-checked", "false");
+    liveSwitch.setAttribute("aria-checked", "true");
   }
+  if (supportsScreenShare) screenBtn.hidden = false;
 
   subEl.textContent = activeGuide.sub;
   greetingEl.textContent = activeGuide.greeting;
@@ -469,24 +608,172 @@ const WIDGET_JS = `(() => {
     chips.appendChild(btn);
   }
 
+  function askConsent({ title, desc, cancelLabel, allowLabel }) {
+    if (consentResolver) return Promise.resolve(false);
+    consentTitle.textContent = title;
+    consentDesc.textContent = desc;
+    consentCancel.textContent = cancelLabel || "Not now";
+    consentAllow.textContent = allowLabel || "Allow";
+    const { promise, resolve } = Promise.withResolvers();
+    consentResolver = resolve;
+    consentDialog.showModal();
+    return promise;
+  }
+
+  consentDialog.addEventListener("close", () => {
+    const allowed = consentDialog.returnValue === "allow";
+    consentDialog.returnValue = "";
+    const resolve = consentResolver;
+    consentResolver = null;
+    if (resolve) resolve(allowed);
+  });
+
   function stopVoice() {
     if ("speechSynthesis" in window) {
       try { window.speechSynthesis.cancel(); } catch {}
     }
-    voiceStopBtn.hidden = true;
+    voiceStopBtn.hidden = !liveTalkActive;
+  }
+
+  function stopLiveTalk() {
+    liveTalkActive = false;
+    micBtn.setAttribute("aria-pressed", "false");
+    micBtn.classList.remove("listening");
+    if (recognition) { try { recognition.stop(); } catch {} }
+    stopVoice();
+    syncLiveUi();
+  }
+
+  function startSpeechTurn() {
+    if (!SpeechRec || !liveTalkActive || sendBtn.disabled) return;
+    stopVoice();
+    if (recognition) { try { recognition.stop(); } catch {} }
+    recognition = new SpeechRec();
+    recognition.lang = navigator.language || "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    micBtn.classList.add("listening");
+    micBtn.setAttribute("aria-pressed", "true");
+    voiceStopBtn.hidden = false;
+    liveStatus.textContent = "Listening live... speak your question";
+    recognition.onresult = (event) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript || "";
+      if (transcript.trim()) sendQuestion(transcript);
+    };
+    recognition.onerror = () => {
+      liveTalkActive = false;
+      micBtn.setAttribute("aria-pressed", "false");
+      micBtn.classList.remove("listening");
+      voiceStopBtn.hidden = true;
+      liveStatus.textContent = "Mic paused — tap mic to talk or type below";
+    };
+    recognition.onend = () => {
+      micBtn.classList.remove("listening");
+      if (liveMode && !sendBtn.disabled && !liveTalkActive) {
+        syncLiveUi();
+      }
+    };
+    try {
+      recognition.start();
+    } catch {
+      liveTalkActive = false;
+      micBtn.classList.remove("listening");
+      micBtn.setAttribute("aria-pressed", "false");
+    }
   }
 
   function speakText(text) {
-    if (!liveMode || !("speechSynthesis" in window) || !text) return;
+    if (!liveMode || voiceMuted || !("speechSynthesis" in window) || !text) {
+      if (liveTalkActive && isOpen()) startSpeechTurn();
+      return;
+    }
     stopVoice();
     try {
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = 1.03;
       utter.onstart = () => { voiceStopBtn.hidden = false; };
-      utter.onend = () => { voiceStopBtn.hidden = true; };
-      utter.onerror = () => { voiceStopBtn.hidden = true; };
+      utter.onend = () => {
+        voiceStopBtn.hidden = !liveTalkActive;
+        if (liveTalkActive && isOpen()) startSpeechTurn();
+      };
+      utter.onerror = () => {
+        voiceStopBtn.hidden = !liveTalkActive;
+      };
       window.speechSynthesis.speak(utter);
     } catch {}
+  }
+
+  function stopScreenShare() {
+    if (screenStream) {
+      for (const track of screenStream.getTracks()) {
+        try { track.stop(); } catch {}
+      }
+      screenStream = null;
+    }
+    screenVideo.srcObject = null;
+    screenBar.classList.remove("active");
+    screenBtn.classList.remove("sharing");
+    screenBtn.setAttribute("aria-pressed", "false");
+  }
+
+  async function startScreenShare() {
+    if (!supportsScreenShare) return;
+    if (screenStream) {
+      stopScreenShare();
+      return;
+    }
+    const ok = await askConsent({
+      title: "Share your screen with Pollux?",
+      desc: "Great for contributing code or debugging together! Your browser will ask which tab, window, or screen to share. Pollux only sends a single compressed snapshot when you ask a question—nothing is recorded in the background, and you can stop sharing anytime.",
+      cancelLabel: "Cancel",
+      allowLabel: "Choose Screen to Share",
+    });
+    if (!ok) return;
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { max: 5 } },
+        audio: false,
+      });
+      screenStream = stream;
+      screenVideo.srcObject = stream;
+      await screenVideo.play().catch(() => {});
+      screenBar.classList.add("active");
+      screenBtn.classList.add("sharing");
+      screenBtn.setAttribute("aria-pressed", "true");
+      const [track] = stream.getVideoTracks();
+      if (track) track.addEventListener("ended", stopScreenShare, { once: true });
+      if (!shadow.querySelector('[data-code-chip="1"]')) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.dataset.codeChip = "1";
+        chip.textContent = "Review the code on my screen";
+        chips.prepend(chip);
+      }
+      addMessage("Screen sharing is active. Ask a question or tap 'Review the code on my screen' and I'll inspect the current snapshot with you.", false);
+    } catch {
+      stopScreenShare();
+    }
+  }
+
+  function captureScreenFrame() {
+    if (!screenStream || screenVideo.readyState < 2 || !screenVideo.videoWidth || !screenVideo.videoHeight) {
+      return null;
+    }
+    const maxW = 1280;
+    const scale = Math.min(1, maxW / screenVideo.videoWidth);
+    const width = Math.max(1, Math.round(screenVideo.videoWidth * scale));
+    const height = Math.max(1, Math.round(screenVideo.videoHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(screenVideo, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+    const commaIdx = dataUrl.indexOf(",");
+    if (commaIdx === -1) return null;
+    return { mimeType: "image/jpeg", data: dataUrl.slice(commaIdx + 1) };
   }
 
   function getLiveContext() {
@@ -507,14 +794,16 @@ const WIDGET_JS = `(() => {
     if (!supportsSwitch) liveSwitch.setAttribute("aria-checked", String(liveMode));
     if (SpeechRec) micBtn.hidden = !liveMode;
     if (!liveMode) {
+      liveTalkActive = false;
       stopVoice();
       if (recognition) { try { recognition.stop(); } catch {} }
-    } else {
+    } else if (!liveTalkActive) {
       liveStatus.textContent = SpeechRec
-        ? "Live Mode on: streaming + voice + mic"
+        ? "Live Mode on: tap 🎙 to talk"
         : "Live Mode on: streaming + voice";
     }
   }
+  syncLiveUi();
 
   function isOpen() {
     return supportsPopover ? panel.matches(":popover-open") : panel.classList.contains("open");
@@ -530,7 +819,7 @@ const WIDGET_JS = `(() => {
     fab.setAttribute("aria-expanded", String(open));
     if (open) input.focus();
     else {
-      stopVoice();
+      stopLiveTalk();
       fab.focus();
     }
   }
@@ -551,7 +840,15 @@ const WIDGET_JS = `(() => {
     addMessage(clean, true);
     input.value = "";
     sendBtn.disabled = true;
-    const thinking = addMessage(liveMode ? "Pollux Live connecting..." : "Pollux is thinking...", false);
+    const screenImage = captureScreenFrame();
+    const thinking = addMessage(
+      screenImage
+        ? "Pollux is looking at your shared screen..."
+        : liveMode
+          ? "Pollux Live connecting..."
+          : "Pollux is thinking...",
+      false
+    );
     try {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -562,6 +859,7 @@ const WIDGET_JS = `(() => {
           pageUrl: location.href,
           liveContext: liveMode ? getLiveContext() : "",
           stream: liveMode,
+          ...(screenImage ? { screenImage } : {}),
         }),
       });
       const contentType = res.headers.get("content-type") || "";
@@ -617,37 +915,41 @@ const WIDGET_JS = `(() => {
   }
 
   liveSwitch.addEventListener("change", syncLiveUi);
-  voiceStopBtn.addEventListener("click", stopVoice);
+  voiceMuteBtn.addEventListener("click", () => {
+    voiceMuted = !voiceMuted;
+    voiceMuteBtn.textContent = voiceMuted ? "Voice: Muted" : "Voice: On";
+    voiceMuteBtn.setAttribute("aria-pressed", String(voiceMuted));
+    if (voiceMuted) stopVoice();
+  });
+  voiceStopBtn.addEventListener("click", stopLiveTalk);
+  screenBtn.addEventListener("click", startScreenShare);
+  screenStopBtn.addEventListener("click", stopScreenShare);
   if (SpeechRec) {
-    micBtn.addEventListener("click", () => {
+    micBtn.addEventListener("click", async () => {
       if (sendBtn.disabled) return;
-      stopVoice();
-      if (recognition) { try { recognition.stop(); } catch {} }
-      recognition = new SpeechRec();
-      recognition.lang = navigator.language || "en-US";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      micBtn.classList.add("listening");
-      liveStatus.textContent = "Listening... speak your question";
-      recognition.onresult = (event) => {
-        const transcript = event?.results?.[0]?.[0]?.transcript || "";
-        if (transcript.trim()) sendQuestion(transcript);
-      };
-      recognition.onerror = () => {
-        liveStatus.textContent = "Mic paused — type or tap mic again";
-      };
-      recognition.onend = () => {
-        micBtn.classList.remove("listening");
-        if (liveMode) liveStatus.textContent = "Live Mode on: streaming + voice + mic";
-      };
-      recognition.start();
+      if (liveTalkActive) {
+        stopLiveTalk();
+        return;
+      }
+      if (!micConsentGranted) {
+        const ok = await askConsent({
+          title: "Turn on microphone for Live Talk?",
+          desc: "Pollux uses your browser's speech recognition so you can talk naturally and hear spoken plain-English replies. Your voice is never stored or sold, and you can tap Stop talk anytime.",
+          cancelLabel: "Not now",
+          allowLabel: "Allow Microphone",
+        });
+        if (!ok) return;
+        micConsentGranted = true;
+      }
+      liveTalkActive = true;
+      startSpeechTurn();
     });
   }
 
   fab.addEventListener("click", () => setOpen(!isOpen()));
   closeBtn.addEventListener("click", () => setOpen(false));
   shadow.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isOpen()) setOpen(false);
+    if (e.key === "Escape" && !consentDialog.open && isOpen()) setOpen(false);
   });
   chips.addEventListener("click", (e) => {
     const btn = e.target.closest("button.chip");
@@ -759,7 +1061,19 @@ export default {
         typeof body?.liveContext === "string" && body.liveContext.trim()
           ? `\n[Live context: ${body.liveContext.trim().slice(0, 240)}]`
           : "";
-      contents.push({ role: "user", parts: [{ text: `${message}${pageHint}${liveHint}` }] });
+      let screenPart = null;
+      if (body?.screenImage && typeof body.screenImage === "object") {
+        const mimeType = typeof body.screenImage.mimeType === "string" ? body.screenImage.mimeType.trim() : "";
+        const rawData = typeof body.screenImage.data === "string" ? body.screenImage.data.trim() : "";
+        if (!ALLOWED_IMAGE_TYPES.has(mimeType) || !rawData || rawData.length > MAX_SCREEN_IMAGE_B64_CHARS || !/^[A-Za-z0-9+/=]+$/.test(rawData)) {
+          return jsonResponse({ error: "Invalid screen snapshot payload." }, 400, corsHeaders(origin));
+        }
+        screenPart = { inlineData: { mimeType, data: rawData } };
+      }
+      const screenHint = screenPart ? "\n[Visitor shared a screen snapshot to contribute code or debug.]" : "";
+      const userParts = [{ text: `${message}${pageHint}${liveHint}${screenHint}` }];
+      if (screenPart) userParts.push(screenPart);
+      contents.push({ role: "user", parts: userParts });
 
       const wantStream = body?.stream === true || pathname === "/api/chat/stream";
       const geminiMethod = wantStream ? "streamGenerateContent?alt=sse" : "generateContent";
@@ -775,7 +1089,7 @@ export default {
           contents,
           generationConfig: {
             temperature: 0.6,
-            maxOutputTokens: 420,
+            maxOutputTokens: screenPart ? 700 : 420,
           },
         }),
       });

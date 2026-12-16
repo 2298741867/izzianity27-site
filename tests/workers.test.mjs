@@ -89,15 +89,76 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     assert.equal(widgetRes.status, 200);
     assert.match(widgetRes.headers.get("content-type") || "", /javascript/);
     const js = await widgetRes.text();
+    assert.doesNotThrow(() => new Function(js));
     assert.ok(js.includes("Ask Pollux"));
     assert.ok(js.includes("https://pollux.izzianity27.org/api/chat"));
     assert.ok(js.includes('popover="manual"'));
     assert.ok(js.includes('id="live-switch"'));
+    assert.ok(js.includes('id="consent-dialog"'));
+    assert.ok(js.includes('id="screen-btn"'));
+    assert.ok(js.includes("getDisplayMedia"));
+    assert.ok(js.includes("Turn on microphone for Live Talk?"));
+    assert.ok(js.includes("Share your screen with Pollux?"));
     assert.ok(js.includes("text/event-stream"));
     assert.ok(js.includes("iz-world-calendar-2027"));
+    assert.ok(js.includes("tryagain-5d7c2"));
+    assert.ok(js.includes("2298741867"));
     assert.ok(js.includes("covenant"));
     assert.ok(js.includes("izzianity27"));
     assert.ok(js.includes("izzi"));
+  });
+
+  it("attaches valid screenImage inlineData and rejects invalid screen snapshots", async () => {
+    const originalFetch = globalThis.fetch;
+    let capturedBody = null;
+    globalThis.fetch = async (_url, init) => {
+      capturedBody = JSON.parse(init.body);
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: "I see your TypeScript file—try adding a unit test." }] } }],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+    try {
+      const okRes = await polluxWorker.fetch(
+        new Request("https://pollux.izzianity27.org/api/chat", {
+          method: "POST",
+          headers: {
+            Origin: "https://music.izzianity27.org",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: "Review my screen",
+            screenImage: { mimeType: "image/jpeg", data: "YWJjMTIz" },
+          }),
+        }),
+        { GEMINI_API_KEY: "test_key_only" }
+      );
+      assert.equal(okRes.status, 200);
+      const okData = await okRes.json();
+      assert.match(okData.reply, /TypeScript/);
+      assert.equal(capturedBody.contents[0].parts[1].inlineData.mimeType, "image/jpeg");
+      assert.equal(capturedBody.contents[0].parts[1].inlineData.data, "YWJjMTIz");
+
+      const badRes = await polluxWorker.fetch(
+        new Request("https://pollux.izzianity27.org/api/chat", {
+          method: "POST",
+          headers: {
+            Origin: "https://music.izzianity27.org",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: "Review my screen",
+            screenImage: { mimeType: "image/svg+xml", data: "bad!" },
+          }),
+        }),
+        { GEMINI_API_KEY: "test_key_only" }
+      );
+      assert.equal(badRes.status, 400);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it("streams SSE responses in Live Mode when stream=true", async () => {
