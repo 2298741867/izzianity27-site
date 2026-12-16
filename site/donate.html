@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Voluntary Support — izzianity27 ($0 Free Forever)</title>
+  <meta name="description" content="Support izzianity27 voluntarily ($1, $5/mo, $10, or $50/yr). Every guide, TensorFlow Soil Lab, and Cross-Pacific Office Hour stays 100% free ($0) with zero paywalls." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header>
+    <nav aria-label="Primary">
+      <a class="brand" href="./index.html">izzianity27</a>
+      <div class="nav-links">
+        <a href="./index.html">Covenant &amp; Soil</a>
+        <a href="./myths-debunked.html">Myths Debunked</a>
+        <a href="./facts.html">The Facts</a>
+        <a href="./about.html">About</a>
+        <a href="./newsletter.html">Dispatch</a>
+        <a href="./donate.html" aria-current="page">Support</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="hero">
+      <span class="eyebrow">100% Free Offerings · Zero Paywalls</span>
+      <h1>Voluntary Support for Living Soil &amp; Open Code.</h1>
+      <p class="lead">
+        Every earthworm guide, open-source repo, TensorFlow Soil Lab, and Cross-Pacific Office Hour authored by <strong>izzie</strong> stays <strong>free ($0) forever</strong>. If you'd like to chip in voluntarily to cover domains, API costs, and community hosting, choose any tier below.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#tiers">View Support Options</a>
+        <a class="btn" href="https://izzianity27.org/donate" target="_blank" rel="noopener noreferrer">Current GoDaddy Checkout</a>
+      </div>
+    </div>
+
+    <section id="tiers" aria-labelledby="tiers-heading">
+      <h2 id="tiers-heading">Five Simple Ways to Support</h2>
+      <p class="muted">Direct Stripe Payment Links — no account lock-in, cancel recurring tiers anytime.</p>
+
+      <div class="grid" id="tier-grid">
+        <article class="card" data-tier="oneTime1">
+          <span class="card-num">One-Time · Soil Seed</span>
+          <div class="stat-value">$1</div>
+          <h3>One-Time $1 Tip</h3>
+          <p class="muted">A quick $1 thank-you that helps cover Workers, domains, and free community translations.</p>
+          <p class="source"><a class="btn btn-primary tier-link" href="#tiers" aria-disabled="true">Stripe Link Pending</a></p>
+        </article>
+
+        <article class="card" data-tier="monthly1">
+          <span class="card-num">Recurring · Monthly</span>
+          <div class="stat-value">$1<span style="font-size:1rem;font-weight:600;"> / mo</span></div>
+          <h3>$1/Month Community Steward</h3>
+          <p class="muted">Steward the Next 500 Years for a dollar a month—keeps Pollux Live Talk free for newcomers.</p>
+          <p class="source"><a class="btn btn-primary tier-link" href="#tiers" aria-disabled="true">Stripe Link Pending</a></p>
+        </article>
+
+        <article class="card" data-tier="monthly5">
+          <span class="card-num">Most Popular · Monthly</span>
+          <div class="stat-value">$5<span style="font-size:1rem;font-weight:600;"> / mo</span></div>
+          <h3>$5/Month Supporter</h3>
+          <p class="muted">Sustains weekly plain-English AI fact-checking, open repositories, and Cross-Pacific Office Hours.</p>
+          <p class="source"><a class="btn btn-primary tier-link" href="#tiers" aria-disabled="true">Stripe Link Pending</a></p>
+        </article>
+
+        <article class="card" data-tier="oneTime10">
+          <span class="card-num">One-Time · Supporter</span>
+          <div class="stat-value">$10</div>
+          <h3>One-Time $10 Gift</h3>
+          <p class="muted">A single $10 contribution toward open-source infrastructure and living-soil education.</p>
+          <p class="source"><a class="btn btn-primary tier-link" href="#tiers" aria-disabled="true">Stripe Link Pending</a></p>
+        </article>
+
+        <article class="card" data-tier="yearly50">
+          <span class="card-num">Recurring · Yearly</span>
+          <div class="stat-value">$50<span style="font-size:1rem;font-weight:600;"> / yr</span></div>
+          <h3>$50/Year Annual Steward</h3>
+          <p class="muted">Full-year backing for izzianity27's 500-year ecological and open-source preservation mission.</p>
+          <p class="source"><a class="btn btn-primary tier-link" href="#tiers" aria-disabled="true">Stripe Link Pending</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="promise-heading">
+      <h2 id="promise-heading">Our Non-Negotiable Promise</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Zero Paywalls</h3>
+          <p class="muted">No feature, guide, repository, or office hour is ever gated behind payment.</p>
+        </article>
+        <article class="card">
+          <h3>Verified Webhooks</h3>
+          <p class="muted">Stripe checkout webhooks verify cleanly via SubtleCrypto HMAC at <code>hooks.izzianity27.org</code>.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>izzianity27 — authored by izzie · Free &amp; Open ($0)</span>
+    <span><a href="./index.html">Home</a> · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></span>
+  </footer>
+
+  <script>
+    // Replace empty strings with live https://buy.stripe.com/... Payment Links when ready.
+    const STRIPE_LINKS = {
+      oneTime1: "",
+      monthly1: "",
+      monthly5: "",
+      oneTime10: "",
+      yearly50: "",
+    };
+
+    const LABELS = {
+      oneTime1: "Support $1 (One-Time)",
+      monthly1: "Support $1 / month",
+      monthly5: "Support $5 / month",
+      oneTime10: "Support $10 (One-Time)",
+      yearly50: "Support $50 / year",
+    };
+
+    for (const card of document.querySelectorAll("[data-tier]")) {
+      const key = card.getAttribute("data-tier");
+      const link = card.querySelector(".tier-link");
+      const url = STRIPE_LINKS[key];
+      if (!link) continue;
+      if (url && /^https:\/\/buy\.stripe\.com\//i.test(url)) {
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.removeAttribute("aria-disabled");
+        link.textContent = LABELS[key] || "Support via Stripe";
+      } else {
+        link.addEventListener("click", (e) => e.preventDefault());
+      }
+    }
+  </script>
+  <script src="https://pollux.izzianity27.org/widget.js" defer></script>
+</body>
+</html>
