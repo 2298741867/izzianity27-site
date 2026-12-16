@@ -6,7 +6,7 @@
 //   POST /api/chat   -> Gemini API proxy with strict CORS allowlist + per-IP rate limiting
 //   GET  /widget.js  -> Lightweight Shadow-DOM floating "Ask Pollux" chat bubble
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 15;
 const MAX_MESSAGE_CHARS = 1000;
@@ -565,6 +565,7 @@ export default {
       const data = await geminiRes.json();
       const reply =
         data?.candidates?.[0]?.content?.parts
+          ?.filter((p) => !p?.thought)
           ?.map((p) => p?.text || "")
           .join("")
           .trim() || "I'm here to help explain izzianity27 and iZ.WorlD—could you ask that another way?";
