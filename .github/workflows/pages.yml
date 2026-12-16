@@ -113,3 +113,28 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: workers/pollux
           command: deploy
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive terraform
+
+      - name: Validate Cloudflare Terraform Stack
+        working-directory: terraform/cloudflare
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate Firebase Terraform Stack
+        working-directory: terraform/firebase
+        run: |
+          terraform init -backend=false
+          terraform validate
