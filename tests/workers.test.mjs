@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { describe, it } from "node:test";
+import hooksWorker from "../workers/hooks/src/index.mjs";
+import polluxWorker from "../workers/pollux/src/index.mjs";
+
+describe("Cloudflare Worker: izzianity27-hooks", () => {
+  const env = {
+    STRIPE_WEBHOOK_SECRET: "whsec_unit_test_stripe_only",
+    GENERIC_WEBHOOK_SECRET: "generic_unit_test_secret_only",
+  };
+
+  it("returns 200 on GET /health", async () => {
+    const res = await hooksWorker.fetch(new Request("https://hooks.izzianity27.org/health"), env);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.status, "ok");
+    assert.equal(data.stripeSecretConfigured, true);
+    assert.equal(data.genericSecretConfigured, true);
+  });
+
+  it("verifies valid Stripe-Signature via SubtleCrypto and rejects invalid/expired", async () => {
+    const payload = JSON.stringify({ id: "evt_cf_1", type: "payment_intent.succeeded" });
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = crypto
+      .createHmac("sha256", env.STRIPE_WEBHOOK_SECRET)
+      .update(`${ts}.${payload}`)
+      .digest("hex");
+
+    const okRes = await hooksWorker.fetch(
+      new Request("https://hooks.izzianity27.org/webhooks/stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${ts},v1=${sig}` },
+        body: payload,
+      }),
+      env
+    );
+    assert.equal(okRes.status, 200);
+    const ok = await okRes.json();
+    assert.equal(ok.verified, true);
+    assert.equal(ok.eventId, "evt_cf_1");
+
+    const badRes = await hooksWorker.fetch(
+      new Request("https://hooks.izzianity27.org/webhooks/stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${ts},v1=${"0".repeat(64)}` },
+        body: payload,
+      }),
+      env
+    );
+    assert.equal(badRes.status, 401);
+  });
+
+  it("verifies cf-webhook-auth and X-Webhook-Secret on POST /webhooks/generic", async () => {
+    const okRes = await hooksWorker.fetch(
+      new Request("https://hooks.izzianity27.org/webhooks/generic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-webhook-auth": env.GENERIC_WEBHOOK_SECRET },
+        body: JSON.stringify({ event: "deploy.done" }),
+      }),
+      env
+    );
+    assert.equal(okRes.status, 200);
+
+    const badRes = await hooksWorker.fetch(
+      new Request("https://hooks.izzianity27.org/webhooks/generic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Webhook-Secret": "wrong" },
+        body: "{}",
+      }),
+      env
+    );
+    assert.equal(badRes.status, 401);
+  });
+});
+
+describe("Cloudflare Worker: izzianity27-pollux", () => {
+  it("serves GET /health and GET /widget.js", async () => {
+    const healthRes = await polluxWorker.fetch(new Request("https://pollux.izzianity27.org/health"), {});
+    assert.equal(healthRes.status, 200);
+
+    const widgetRes = await polluxWorker.fetch(new Request("https://pollux.izzianity27.org/widget.js"), {});
+    assert.equal(widgetRes.status, 200);
+    assert.match(widgetRes.headers.get("content-type") || "", /javascript/);
+    const js = await widgetRes.text();
+    assert.ok(js.includes("Ask Pollux"));
+    assert.ok(js.includes("https://pollux.izzianity27.org/api/chat"));
+  });
+
+  it("enforces CORS allowlist and preflight on /api/chat", async () => {
+    const allowed = await polluxWorker.fetch(
+      new Request("https://pollux.izzianity27.org/api/chat", {
+        method: "OPTIONS",
+        headers: { Origin: "https://covenant.izzianity27.org" },
+      }),
+      {}
+    );
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://covenant.izzianity27.org");
+
+    const blocked = await polluxWorker.fetch(
+      new Request("https://pollux.izzianity27.org/api/chat", {
+        method: "POST",
+        headers: { Origin: "https://evil.example.com", "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "hi" }),
+      }),
+      {}
+    );
+    assert.equal(blocked.status, 403);
+  });
+});

@@ -8,7 +8,9 @@
 #       * Pages custom domain: covenant.izzianity27.org
 #   - Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`):
 #       * agents.izzianity27.org -> http://localhost:8000 (multi-agent router/gateway)
-#       * hooks.izzianity27.org  -> http://localhost:4242 (dedicated webhook receiver)
+#   - 24/7 Cloudflare Workers Custom Domains:
+#       * hooks.izzianity27.org  -> Worker `izzianity27-hooks` (Stripe & generic webhooks)
+#       * pollux.izzianity27.org -> Worker `izzianity27-pollux` (Plain-English Gemini AI guide & /widget.js)
 #   - Ecosystem subdomain redirects (Cloudflare Dynamic Redirect Ruleset):
 #       * world.izzianity27.org   -> https://gen-lang-client-0106820800.web.app (iz-world-webapp)
 #       * portal.izzianity27.org  -> https://tryagain-5d7c2.web.app (universal-ai-consciousness-covenant)
@@ -83,15 +85,15 @@ variable "local_origin_url" {
 }
 
 variable "hooks_hostname" {
-  description = "Public hostname for the izzianity27 dedicated webhook receiver tunnel"
+  description = "Public hostname for the 24/7 Cloudflare Worker webhook receiver"
   type        = string
   default     = "hooks.izzianity27.org"
 }
 
-variable "hooks_origin_url" {
-  description = "Local origin URL served by agents/webhook-server.mjs"
+variable "pollux_hostname" {
+  description = "Public hostname for the 24/7 Cloudflare Worker Pollux AI guide"
   type        = string
-  default     = "http://localhost:4242"
+  default     = "pollux.izzianity27.org"
 }
 
 variable "ecosystem_redirects" {
@@ -166,10 +168,6 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "izzianity27" {
       service  = var.local_origin_url
     }
     ingress_rule {
-      hostname = var.hooks_hostname
-      service  = var.hooks_origin_url
-    }
-    ingress_rule {
       service = "http_status:404"
     }
   }
@@ -184,13 +182,20 @@ resource "cloudflare_record" "izzianity27_tunnel_dns" {
   comment = "Managed by Terraform: izzianity27 multi-agent gateway tunnel"
 }
 
-resource "cloudflare_record" "izzianity27_hooks_dns" {
-  zone_id = var.cloudflare_zone_id
-  name    = var.hooks_hostname
-  type    = "CNAME"
-  content = "${cloudflare_zero_trust_tunnel_cloudflared.izzianity27.id}.cfargotunnel.com"
-  proxied = true
-  comment = "Managed by Terraform: izzianity27 dedicated webhook receiver tunnel"
+# --- 24/7 Cloudflare Workers Custom Domains (hooks & pollux) ---
+
+resource "cloudflare_workers_domain" "izzianity27_hooks" {
+  account_id = var.cloudflare_account_id
+  hostname   = var.hooks_hostname
+  service    = "izzianity27-hooks"
+  zone_id    = var.cloudflare_zone_id
+}
+
+resource "cloudflare_workers_domain" "izzianity27_pollux" {
+  account_id = var.cloudflare_account_id
+  hostname   = var.pollux_hostname
+  service    = "izzianity27-pollux"
+  zone_id    = var.cloudflare_zone_id
 }
 
 # --- Ecosystem Subdomain Redirects (world, portal, music, pillars) ---
@@ -263,8 +268,13 @@ output "tunnel_url" {
 }
 
 output "hooks_url" {
-  description = "Permanent HTTPS URL routed to the local izzianity27 webhook receiver"
-  value       = "https://${var.hooks_hostname}"
+  description = "24/7 Cloudflare Worker HTTPS URL for Stripe & generic webhooks"
+  value       = "https://${cloudflare_workers_domain.izzianity27_hooks.hostname}"
+}
+
+output "pollux_url" {
+  description = "24/7 Cloudflare Worker HTTPS URL for Pollux AI guide & /widget.js"
+  value       = "https://${cloudflare_workers_domain.izzianity27_pollux.hostname}"
 }
 
 output "ecosystem_subdomain_urls" {

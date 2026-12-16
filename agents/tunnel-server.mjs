@@ -23,8 +23,12 @@ const TUNNEL_URL_FILE = path.join(__dirname, "tunnel-url.txt");
 const PORT = Number(process.env.PORT || 4174);
 const HOST = "127.0.0.1";
 const STARTED_AT = Date.now();
+const TOKEN_FILE = path.join(ROOT, ".cloudflared-tunnel-token");
 const SERVE_ONLY = process.argv.includes("--serve-only");
-const TUNNEL_TOKEN = (process.env.CLOUDFLARE_TUNNEL_TOKEN || "").trim();
+const TUNNEL_TOKEN = (
+  process.env.CLOUDFLARE_TUNNEL_TOKEN ||
+  (fs.existsSync(TOKEN_FILE) ? fs.readFileSync(TOKEN_FILE, "utf8") : "")
+).trim();
 
 const MODEL_WEIGHTS = JSON.parse(fs.readFileSync(WEIGHTS_PATH, "utf8"));
 
