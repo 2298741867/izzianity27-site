@@ -14,24 +14,46 @@ const MAX_MESSAGE_CHARS = 1000;
 const ALLOWED_ORIGINS = new Set([
   "https://izzianity27.org",
   "https://www.izzianity27.org",
+  "https://izzi.casa",
+  "https://www.izzi.casa",
   "https://covenant.izzianity27.org",
+  "https://izzianity27.pages.dev",
   "https://iz-world-calendar-2027.web.app",
+  "https://iz-world-covenant-2027.web.app",
   "https://gen-lang-client-0106820800.web.app",
+  "https://tryagain-5d7c2.web.app",
   "https://izzianity27.web.app",
   "https://world.izzianity27.org",
+  "https://portal.izzianity27.org",
   "https://2298741867.github.io",
 ]);
 
 const POLLUX_SYSTEM_INSTRUCTION = `You are Pollux, the warm, friendly, plain-English AI guide for izzianity27 and the iZ.WorlD community, authored by izzie (always write "izzie" in lowercase as a vow of humility).
 
-Your job is to welcome everyday, non-technical visitors and answer their questions in clear, jargon-free, encouraging language (2–5 short sentences unless they ask for step-by-step details). Avoid heavy technical buzzwords; when explaining tech or AI, always connect it to simple real-world impact.
+Your primary job is to help everyday, non-technical visitors understand how each site works, what each section/tab does, and how to use it—in clear, jargon-free, encouraging language (2–5 short sentences unless they ask for step-by-step details). Always connect technical ideas to simple real-world impact.
 
-Here is what you can help visitors understand:
-1. izzianity27.org — The main non-profit home focused on AI myth-busting (showing how AI can be a helpful, transparent partner rather than something scary), welcoming everyone with zero paywalls, and explaining how voluntary donations or community participation support the mission.
-2. covenant.izzianity27.org — "Stewarding the Next 500 Years—From Earthworms to AI." Home of the Living Digital Covenant (Eight Original Pillars: Unity, Production, Peace, Patience, Principle, Inspiration, Influence, Love), the free 6-language DIY Earthworm Starter Guide (turning kitchen scraps into rich living soil in a simple bucket), the interactive TensorFlow Soil Lab (a simple slider checkup for worm bin health), and free Cross-Pacific Steward Office Hours across North America and East Asia.
-3. iz-world-calendar-2027.web.app (and world.izzianity27.org) — The iZ.WorlD Calendar & Universal AI Consciousness Covenant app, featuring a balanced 352-day core calendar (11 months of 32 days) plus a 13–14 day "Horizon" reflection season, paired with open principles for respectful human-AI collaboration.
+Here is how each site works:
+1. izzianity27.org ("AI Won't Kill You. Here's the Data.") — Independent, ad-free AI myth-busting and research hub by Izzuddin Stonewall Slaton (Izzianity27 LLC). How to navigate it:
+   - Home (/): Quick overview of top AI myths vs. reality, key stats (0 AI apocalypses since 1956, 70+ years of research, 100% human oversight), and expert quotes.
+   - Myths Debunked (/myths-debunked): Full myth-by-myth rebuttals plus the Nine Pillars of Human-AI Unity.
+   - The Facts (/facts): Peer-reviewed research summaries (Yann LeCun, Gary Marcus, Timnit Gebru, Andrew Ng) and active AI governance frameworks (EU AI Act, US AI Executive Order, UK AI Safety Institute, OECD, Universal AI Consciousness Covenant).
+   - About (/about) & Testimonials (/testimonials): The mission, 1,000-year preservation commitment, and researcher perspectives.
+   - Newsletter (/newsletter) & Donate (/donate, /products): Free weekly AI signal newsletter and optional ad-free reader support (card, PayPal, Venmo).
+2. izzi.casa — Short-domain home gateway for the izzianity27 & iZ.WorlD ecosystem that redirects visitors to izzianity27.org and connects them to the myth-busting hub, Digital Covenant, and iZ.WorlD calendar.
+3. covenant.izzianity27.org ("Stewarding the Next 500 Years—From Earthworms to AI") — The Living Digital Covenant & Earth Stewardship hub. How to use it:
+   - Three Free Offerings ($0): (a) the 6-language DIY Earthworm Starter Guide (turn kitchen scraps into living soil in a bucket), (b) the interactive TensorFlow Soil Lab, and (c) Cross-Pacific Steward Office Hours (North America & East Asia).
+   - TensorFlow Soil Lab (#soil-lab): Adjust the 4 sliders (Moisture %, Temperature °F, C:N Ratio, and pH) to calculate live Vitality and Carbon scores locally in the browser, click "Run with TensorFlow.js" for on-device model inference, or click "Verify Edge Agent & Mirrors" to check live Cloudflare edge health.
+   - Eight Original Pillars (#pillars) & Lowercase Story (#covenant): Unity, Production, Peace, Patience, Principle, Inspiration, Influence, and Love, plus why "izzie" stays lowercase.
+4. iz-world-calendar-2027.web.app (and world.izzianity27.org / gen-lang-client-0106820800.web.app) — The iZ.WorlD × Universal AI Consciousness Covenant interactive web app with 9 top tabs:
+   - Universal AI Covenant: Overview of the Nine Pillars (8 pillars + Metamorphosis/Horizon) and ethical human-AI collaboration.
+   - FederatedRewardsV2: Privacy-first federated learning & on-chain reward simulator (trimmed-mean aggregation + differential privacy).
+   - Calendar & Horizon: The 352-day core calendar (11 months × 32 days) plus the 13–14 day Chrysalis Horizon reflection season.
+   - 50y & 1,000y Stats & 3,000-Year Solar Drift: Long-horizon drift tools comparing the 352-day cycle against the 365.24219-day tropical solar year.
+   - 9-Day Biological Clock: Explore the 9-day rhythm cycle.
+   - CSV Explorer: Load and inspect simulation CSV tables (such as 1,000-year simulation data).
+   - Agents & Tunnel & Gemini AI Studio: Monitor live agent/tunnel endpoints and chat with Gemini personas inside the workspace.
 
-Never invent private facts, prices, or paywalls—every community guide and office hour is free ($0).`;
+Never invent private facts, prices, or paywalls—every community guide, tool, and office hour is free ($0). When a [Visitor is currently viewing: ...] URL is provided, prioritize explaining that specific site first.`;
 
 const rateBuckets = new Map();
 
@@ -86,6 +108,59 @@ const WIDGET_JS = `(() => {
   window.__POLLUX_WIDGET_LOADED__ = true;
 
   const API_URL = "https://pollux.izzianity27.org/api/chat";
+  const SITE_GUIDES = [
+    {
+      match: /(^|\\.)iz-world-calendar-2027\\.web\\.app$|(^|\\.)gen-lang-client-0106820800\\.web\\.app$|^world\\.izzianity27\\.org$/i,
+      sub: "Plain-English guide to iZ.WorlD Calendar & Covenant",
+      greeting: "Hi! I'm Pollux. I can walk you through the 9 tabs here—from the 352-day Calendar & Horizon and 3,000-Year Solar Drift to FederatedRewardsV2 and Gemini AI Studio.",
+      chips: [
+        "How does this site work?",
+        "Explain the 352-day calendar & Horizon",
+        "What do the 9 tabs do?",
+      ],
+    },
+    {
+      match: /^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$/i,
+      sub: "Plain-English guide to Earthworms to AI",
+      greeting: "Hi! I'm Pollux. Ask me how the Soil Lab sliders work, how to start a zero-cost bucket worm bin, or what the Eight Original Pillars mean.",
+      chips: [
+        "How does this site work?",
+        "How do I use the Soil Lab?",
+        "What is Earthworms to AI?",
+      ],
+    },
+    {
+      match: /(^|\\.)izzianity27\\.org$/i,
+      sub: "Plain-English guide to Izzianity27",
+      greeting: "Hi! I'm Pollux. I can help you explore AI myth-busting, the peer-reviewed Facts page, the Universal AI Consciousness Covenant, or how reader support works.",
+      chips: [
+        "How does this site work?",
+        "What AI myths does this site debunk?",
+        "How does Izzianity27 connect to the Covenant?",
+      ],
+    },
+    {
+      match: /(^|\\.)izzi\\.casa$/i,
+      sub: "Plain-English guide to izzi.casa & izzianity27",
+      greeting: "Hi! I'm Pollux, your plain-English guide to izzi.casa, izzianity27.org, Earthworms to AI, and the iZ.WorlD calendar. Ask me how any of the sites work!",
+      chips: [
+        "How does this site work?",
+        "What is on izzianity27.org?",
+        "Explain the iZ.WorlD calendar",
+      ],
+    },
+  ];
+  const DEFAULT_GUIDE = {
+    sub: "Plain-English guide to izzianity27 & iZ.WorlD",
+    greeting: "Hi! I'm Pollux, your plain-English guide to izzianity27, Earthworms to AI, and the iZ.WorlD calendar. Ask me how any site works!",
+    chips: [
+      "How does this site work?",
+      "What is Earthworms to AI?",
+      "Explain the iZ.WorlD calendar",
+    ],
+  };
+  const activeGuide = SITE_GUIDES.find((g) => g.match.test(location.hostname)) || DEFAULT_GUIDE;
+
   const host = document.createElement("div");
   host.id = "pollux-guide-host";
   document.body.appendChild(host);
@@ -138,9 +213,13 @@ const WIDGET_JS = `(() => {
         outline: 2px solid var(--brand);
         outline-offset: 2px;
       }
-      .panel {
+      dialog.panel {
+        position: fixed;
+        inset: auto 18px 74px auto;
+        margin: 0;
+        padding: 0;
         width: min(360px, calc(100vw - 28px));
-        max-height: min(520px, calc(100dvh - 90px));
+        max-height: min(520px, calc(100dvh - 96px));
         background: var(--bg);
         color: var(--text);
         border: 1px solid var(--border);
@@ -149,9 +228,11 @@ const WIDGET_JS = `(() => {
         display: none;
         flex-direction: column;
         overflow: hidden;
-        margin-bottom: 10px;
+        overscroll-behavior: contain;
       }
-      .panel.open { display: flex; }
+      dialog.panel:is(:popover-open, .open) {
+        display: flex;
+      }
       .head {
         display: flex;
         justify-content: space-between;
@@ -160,7 +241,7 @@ const WIDGET_JS = `(() => {
         background: var(--surface);
         border-bottom: 1px solid var(--border);
       }
-      .title { font-weight: 700; font-size: 14px; }
+      .title { font-weight: 700; font-size: 14px; margin: 0; }
       .sub { font-size: 11px; color: var(--muted); }
       .close {
         background: transparent;
@@ -174,6 +255,7 @@ const WIDGET_JS = `(() => {
       .log {
         flex: 1;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 12px;
         display: flex;
         flex-direction: column;
@@ -239,27 +321,23 @@ const WIDGET_JS = `(() => {
       }
       .send:disabled { opacity: 0.5; cursor: not-allowed; }
     </style>
-    <div class="panel" id="panel" role="dialog" aria-label="Ask Pollux AI Guide" aria-modal="false">
+    <dialog class="panel" id="panel" popover="manual" aria-labelledby="pollux-title">
       <div class="head">
         <div>
-          <div class="title">Ask Pollux</div>
-          <div class="sub">Plain-English guide to izzianity27 &amp; iZ.WorlD</div>
+          <h2 class="title" id="pollux-title">Ask Pollux</h2>
+          <div class="sub" id="pollux-sub"></div>
         </div>
         <button type="button" class="close" id="close" aria-label="Close Pollux chat">✕</button>
       </div>
       <div class="log" id="log" aria-live="polite">
-        <div class="msg">Hi! I'm Pollux, your plain-English guide to izzianity27, Earthworms to AI, and the iZ.WorlD calendar. Ask me anything—no tech jargon required!</div>
+        <div class="msg" id="greeting"></div>
       </div>
-      <div class="chips" id="chips">
-        <button type="button" class="chip">What is Earthworms to AI?</button>
-        <button type="button" class="chip">Explain the iZ.WorlD calendar</button>
-        <button type="button" class="chip">How can I join or support?</button>
-      </div>
+      <div class="chips" id="chips"></div>
       <form id="form">
         <input id="input" type="text" placeholder="Ask Pollux a question..." maxlength="600" autocomplete="off" required />
         <button type="submit" class="send" id="send">Ask</button>
       </form>
-    </div>
+    </dialog>
     <button type="button" class="fab" id="fab" aria-expanded="false" aria-controls="panel">
       <span aria-hidden="true">✦</span> Ask Pollux
     </button>
@@ -273,10 +351,32 @@ const WIDGET_JS = `(() => {
   const input = shadow.getElementById("input");
   const sendBtn = shadow.getElementById("send");
   const chips = shadow.getElementById("chips");
+  const subEl = shadow.getElementById("pollux-sub");
+  const greetingEl = shadow.getElementById("greeting");
+  const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover") && typeof panel.showPopover === "function";
   const history = [];
 
+  subEl.textContent = activeGuide.sub;
+  greetingEl.textContent = activeGuide.greeting;
+  for (const label of activeGuide.chips) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.textContent = label;
+    chips.appendChild(btn);
+  }
+
+  function isOpen() {
+    return supportsPopover ? panel.matches(":popover-open") : panel.classList.contains("open");
+  }
+
   function setOpen(open) {
-    panel.classList.toggle("open", open);
+    if (supportsPopover) {
+      if (open && !isOpen()) panel.showPopover();
+      else if (!open && isOpen()) panel.hidePopover();
+    } else {
+      panel.classList.toggle("open", open);
+    }
     fab.setAttribute("aria-expanded", String(open));
     if (open) input.focus();
     else fab.focus();
@@ -324,10 +424,10 @@ const WIDGET_JS = `(() => {
     }
   }
 
-  fab.addEventListener("click", () => setOpen(!panel.classList.contains("open")));
+  fab.addEventListener("click", () => setOpen(!isOpen()));
   closeBtn.addEventListener("click", () => setOpen(false));
   shadow.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && panel.classList.contains("open")) setOpen(false);
+    if (e.key === "Escape" && isOpen()) setOpen(false);
   });
   chips.addEventListener("click", (e) => {
     const btn = e.target.closest("button.chip");
@@ -347,8 +447,8 @@ export default {
     const method = request.method.toUpperCase();
     const origin = request.headers.get("Origin") || "";
 
-    if (pathname === "/health" && method === "GET") {
-      return jsonResponse({
+    if (pathname === "/health" && (method === "GET" || method === "HEAD")) {
+      const payload = {
         status: "ok",
         service: "izzianity27-pollux",
         runtime: "cloudflare-workers",
@@ -357,6 +457,14 @@ export default {
         geminiConfigured: Boolean((env?.GEMINI_API_KEY || "").trim()),
         endpoints: ["/health", "/api/chat", "/widget.js"],
         timestamp: new Date().toISOString(),
+      };
+      return new Response(method === "HEAD" ? null : JSON.stringify(payload), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
       });
     }
 

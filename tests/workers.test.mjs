@@ -75,9 +75,15 @@ describe("Cloudflare Worker: izzianity27-hooks", () => {
 });
 
 describe("Cloudflare Worker: izzianity27-pollux", () => {
-  it("serves GET /health and GET /widget.js", async () => {
+  it("serves GET/HEAD /health and GET /widget.js with site-aware dialog", async () => {
     const healthRes = await polluxWorker.fetch(new Request("https://pollux.izzianity27.org/health"), {});
     assert.equal(healthRes.status, 200);
+
+    const headHealthRes = await polluxWorker.fetch(
+      new Request("https://pollux.izzianity27.org/health", { method: "HEAD" }),
+      {}
+    );
+    assert.equal(headHealthRes.status, 200);
 
     const widgetRes = await polluxWorker.fetch(new Request("https://pollux.izzianity27.org/widget.js"), {});
     assert.equal(widgetRes.status, 200);
@@ -85,18 +91,30 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     const js = await widgetRes.text();
     assert.ok(js.includes("Ask Pollux"));
     assert.ok(js.includes("https://pollux.izzianity27.org/api/chat"));
+    assert.ok(js.includes('popover="manual"'));
+    assert.ok(js.includes("iz-world-calendar-2027"));
+    assert.ok(js.includes("covenant"));
+    assert.ok(js.includes("izzianity27"));
+    assert.ok(js.includes("izzi"));
   });
 
-  it("enforces CORS allowlist and preflight on /api/chat", async () => {
-    const allowed = await polluxWorker.fetch(
-      new Request("https://pollux.izzianity27.org/api/chat", {
-        method: "OPTIONS",
-        headers: { Origin: "https://covenant.izzianity27.org" },
-      }),
-      {}
-    );
-    assert.equal(allowed.status, 204);
-    assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://covenant.izzianity27.org");
+  it("enforces CORS allowlist and preflight on /api/chat for all four URLs", async () => {
+    for (const origin of [
+      "https://covenant.izzianity27.org",
+      "https://izzianity27.org",
+      "https://izzi.casa",
+      "https://iz-world-calendar-2027.web.app",
+    ]) {
+      const allowed = await polluxWorker.fetch(
+        new Request("https://pollux.izzianity27.org/api/chat", {
+          method: "OPTIONS",
+          headers: { Origin: origin },
+        }),
+        {}
+      );
+      assert.equal(allowed.status, 204);
+      assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), origin);
+    }
 
     const blocked = await polluxWorker.fetch(
       new Request("https://pollux.izzianity27.org/api/chat", {
