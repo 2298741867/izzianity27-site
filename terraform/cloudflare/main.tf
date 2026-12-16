@@ -8,6 +8,11 @@
 #       * Pages custom domain: covenant.izzianity27.org
 #   - Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`):
 #       * agents.izzianity27.org -> http://127.0.0.1:4174
+#   - Ecosystem subdomain redirects (Cloudflare Dynamic Redirect Ruleset):
+#       * world.izzianity27.org   -> https://gen-lang-client-0106820800.web.app (iz-world-webapp)
+#       * portal.izzianity27.org  -> https://tryagain-5d7c2.web.app (universal-ai-consciousness-covenant)
+#       * music.izzianity27.org   -> https://2298741867.github.io/iZ-MuZic/ (iZ-MuZic × SynchroStream)
+#       * pillars.izzianity27.org -> https://2298741867.github.io/eight-pillars-covenant-/ (Nine Pillars mirror)
 # Leaves all Outlook/Microsoft 365 email records (MX, SPF, DKIM, DMARC) untouched.
 
 terraform {
@@ -74,6 +79,17 @@ variable "local_origin_url" {
   description = "Local origin URL served by agents/tunnel-server.mjs"
   type        = string
   default     = "http://127.0.0.1:4174"
+}
+
+variable "ecosystem_redirects" {
+  description = "Map of izzianity27.org ecosystem subdomains to their live HTTPS destinations"
+  type        = map(string)
+  default = {
+    world   = "https://gen-lang-client-0106820800.web.app"
+    portal  = "https://tryagain-5d7c2.web.app"
+    music   = "https://2298741867.github.io/iZ-MuZic/"
+    pillars = "https://2298741867.github.io/eight-pillars-covenant-/"
+  }
 }
 
 # --- GoDaddy Airo primary site (DNS-only: proxied = false avoids Error 1034 on GoDaddy BYOIP) ---
@@ -151,6 +167,46 @@ resource "cloudflare_record" "izzianity27_tunnel_dns" {
   comment = "Managed by Terraform: izzianity27 agent tunnel"
 }
 
+# --- Ecosystem Subdomain Redirects (world, portal, music, pillars) ---
+
+resource "cloudflare_record" "ecosystem_redirect_dns" {
+  for_each = var.ecosystem_redirects
+
+  zone_id = var.cloudflare_zone_id
+  name    = each.key
+  type    = "AAAA"
+  content = "100::"
+  proxied = true
+  comment = "Managed ecosystem redirect subdomain for ${each.key}.${var.domain_name}"
+}
+
+resource "cloudflare_ruleset" "ecosystem_redirects" {
+  zone_id     = var.cloudflare_zone_id
+  name        = "izzianity27 ecosystem subdomain redirects"
+  description = "Routes canonical izzianity27.org ecosystem subdomains to their live Firebase / GitHub Pages apps"
+  kind        = "zone"
+  phase       = "http_request_dynamic_redirect"
+
+  dynamic "rules" {
+    for_each = var.ecosystem_redirects
+    content {
+      action = "redirect"
+      action_parameters {
+        from_value {
+          status_code           = 302
+          preserve_query_string = true
+          target_url {
+            value = rules.value
+          }
+        }
+      }
+      expression  = "(http.host eq \"${rules.key}.${var.domain_name}\")"
+      description = "Redirect ${rules.key}.${var.domain_name} -> ${rules.value}"
+      enabled     = true
+    }
+  }
+}
+
 output "primary_site_urls" {
   description = "GoDaddy Airo primary site URLs (DNS-only)"
   value = [
@@ -178,4 +234,12 @@ output "tunnel_token" {
 output "tunnel_url" {
   description = "Permanent HTTPS URL routed to the local izzianity27 agent server"
   value       = "https://${var.tunnel_hostname}"
+}
+
+output "ecosystem_subdomain_urls" {
+  description = "Canonical ecosystem subdomain redirect URLs under izzianity27.org"
+  value = {
+    for k, target in var.ecosystem_redirects :
+    "https://${k}.${var.domain_name}" => target
+  }
 }
