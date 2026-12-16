@@ -300,7 +300,7 @@ const WIDGET_JS = `(() => {
         border-top: 1px solid var(--border);
         background: var(--surface);
       }
-      input {
+      input[type="text"] {
         flex: 1;
         padding: 9px 11px;
         border-radius: 10px;
@@ -308,6 +308,82 @@ const WIDGET_JS = `(() => {
         background: var(--bg);
         color: var(--text);
         font-size: 13.5px;
+      }
+      .head-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .live-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        cursor: pointer;
+        user-select: none;
+      }
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .live-toggle.active {
+        border-color: var(--brand);
+      }
+      .live-toggle.active .live-dot {
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+      }
+      input[type="checkbox"][switch] {
+        accent-color: var(--brand);
+        margin: 0;
+        cursor: pointer;
+      }
+      input[type="checkbox"][switch]:focus-visible, .mic:focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+      }
+      .live-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 12px;
+        font-size: 11.5px;
+        color: var(--muted);
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .live-bar.active { display: flex; }
+      .voice-stop {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .mic {
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .mic[hidden] { display: none; }
+      .mic.listening {
+        border-color: #ef4444;
+        color: #ef4444;
       }
       .send {
         padding: 9px 13px;
@@ -327,7 +403,18 @@ const WIDGET_JS = `(() => {
           <h2 class="title" id="pollux-title">Ask Pollux</h2>
           <div class="sub" id="pollux-sub"></div>
         </div>
-        <button type="button" class="close" id="close" aria-label="Close Pollux chat">✕</button>
+        <div class="head-actions">
+          <label class="live-toggle" id="live-label" title="Enable live streaming + voice mode">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Live</span>
+            <input type="checkbox" id="live-switch" switch aria-label="Pollux Live Mode" />
+          </label>
+          <button type="button" class="close" id="close" aria-label="Close Pollux chat">✕</button>
+        </div>
+      </div>
+      <div class="live-bar" id="live-bar">
+        <span id="live-status">Live Mode on: streaming replies + voice</span>
+        <button type="button" class="voice-stop" id="voice-stop" hidden>Stop voice</button>
       </div>
       <div class="log" id="log" aria-live="polite">
         <div class="msg" id="greeting"></div>
@@ -335,6 +422,7 @@ const WIDGET_JS = `(() => {
       <div class="chips" id="chips"></div>
       <form id="form">
         <input id="input" type="text" placeholder="Ask Pollux a question..." maxlength="600" autocomplete="off" required />
+        <button type="button" class="mic" id="mic" aria-label="Speak to Pollux" title="Speak a question" hidden>🎙</button>
         <button type="submit" class="send" id="send">Ask</button>
       </form>
     </dialog>
@@ -353,8 +441,23 @@ const WIDGET_JS = `(() => {
   const chips = shadow.getElementById("chips");
   const subEl = shadow.getElementById("pollux-sub");
   const greetingEl = shadow.getElementById("greeting");
+  const liveSwitch = shadow.getElementById("live-switch");
+  const liveLabel = shadow.getElementById("live-label");
+  const liveBar = shadow.getElementById("live-bar");
+  const liveStatus = shadow.getElementById("live-status");
+  const voiceStopBtn = shadow.getElementById("voice-stop");
+  const micBtn = shadow.getElementById("mic");
   const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover") && typeof panel.showPopover === "function";
+  const supportsSwitch = "switch" in HTMLInputElement.prototype;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let liveMode = false;
+  let recognition = null;
   const history = [];
+
+  if (!supportsSwitch) {
+    liveSwitch.setAttribute("role", "switch");
+    liveSwitch.setAttribute("aria-checked", "false");
+  }
 
   subEl.textContent = activeGuide.sub;
   greetingEl.textContent = activeGuide.greeting;
@@ -364,6 +467,53 @@ const WIDGET_JS = `(() => {
     btn.className = "chip";
     btn.textContent = label;
     chips.appendChild(btn);
+  }
+
+  function stopVoice() {
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    voiceStopBtn.hidden = true;
+  }
+
+  function speakText(text) {
+    if (!liveMode || !("speechSynthesis" in window) || !text) return;
+    stopVoice();
+    try {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.03;
+      utter.onstart = () => { voiceStopBtn.hidden = false; };
+      utter.onend = () => { voiceStopBtn.hidden = true; };
+      utter.onerror = () => { voiceStopBtn.hidden = true; };
+      window.speechSynthesis.speak(utter);
+    } catch {}
+  }
+
+  function getLiveContext() {
+    const activeTab = document.querySelector('[role="tab"][aria-selected="true"]');
+    const heading = document.querySelector("main h1, main h2, h1");
+    const parts = [];
+    if (document.title) parts.push("Title: " + document.title.slice(0, 80));
+    if (activeTab?.textContent) parts.push("Active tab: " + activeTab.textContent.trim().slice(0, 60));
+    else if (heading?.textContent) parts.push("Heading: " + heading.textContent.trim().slice(0, 60));
+    if (location.hash) parts.push("Hash: " + location.hash.slice(0, 40));
+    return parts.join(" | ");
+  }
+
+  function syncLiveUi() {
+    liveMode = Boolean(liveSwitch.checked);
+    liveLabel.classList.toggle("active", liveMode);
+    liveBar.classList.toggle("active", liveMode);
+    if (!supportsSwitch) liveSwitch.setAttribute("aria-checked", String(liveMode));
+    if (SpeechRec) micBtn.hidden = !liveMode;
+    if (!liveMode) {
+      stopVoice();
+      if (recognition) { try { recognition.stop(); } catch {} }
+    } else {
+      liveStatus.textContent = SpeechRec
+        ? "Live Mode on: streaming + voice + mic"
+        : "Live Mode on: streaming + voice";
+    }
   }
 
   function isOpen() {
@@ -379,7 +529,10 @@ const WIDGET_JS = `(() => {
     }
     fab.setAttribute("aria-expanded", String(open));
     if (open) input.focus();
-    else fab.focus();
+    else {
+      stopVoice();
+      fab.focus();
+    }
   }
 
   function addMessage(text, isUser) {
@@ -394,10 +547,11 @@ const WIDGET_JS = `(() => {
   async function sendQuestion(question) {
     const clean = question.trim();
     if (!clean || sendBtn.disabled) return;
+    stopVoice();
     addMessage(clean, true);
     input.value = "";
     sendBtn.disabled = true;
-    const thinking = addMessage("Pollux is thinking...", false);
+    const thinking = addMessage(liveMode ? "Pollux Live connecting..." : "Pollux is thinking...", false);
     try {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -406,15 +560,53 @@ const WIDGET_JS = `(() => {
           message: clean,
           history: history.slice(-6),
           pageUrl: location.href,
+          liveContext: liveMode ? getLiveContext() : "",
+          stream: liveMode,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        thinking.textContent = data.error || "Pollux is resting for a moment. Please try again shortly.";
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullReply = "";
+        thinking.textContent = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\\n\\n");
+          buffer = frames.pop() || "";
+          for (const frame of frames) {
+            for (const line of frame.split("\\n")) {
+              if (!line.startsWith("data:")) continue;
+              const raw = line.slice(5).trim();
+              if (!raw) continue;
+              try {
+                const evt = JSON.parse(raw);
+                if (typeof evt.text === "string" && evt.text) {
+                  fullReply += evt.text;
+                  thinking.textContent = fullReply;
+                  log.scrollTop = log.scrollHeight;
+                }
+              } catch {}
+            }
+          }
+        }
+        const finalReply = fullReply.trim() || "I'm here to help—could you rephrase that?";
+        thinking.textContent = finalReply;
+        history.push({ role: "user", text: clean }, { role: "model", text: finalReply });
+        speakText(finalReply);
       } else {
-        const reply = data.reply || "I'm here to help—could you rephrase that?";
-        thinking.textContent = reply;
-        history.push({ role: "user", text: clean }, { role: "model", text: reply });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          thinking.textContent = data.error || "Pollux is resting for a moment. Please try again shortly.";
+        } else {
+          const reply = data.reply || "I'm here to help—could you rephrase that?";
+          thinking.textContent = reply;
+          history.push({ role: "user", text: clean }, { role: "model", text: reply });
+          speakText(reply);
+        }
       }
     } catch {
       thinking.textContent = "Couldn't reach Pollux right now. Check your connection and try again.";
@@ -422,6 +614,34 @@ const WIDGET_JS = `(() => {
       sendBtn.disabled = false;
       input.focus();
     }
+  }
+
+  liveSwitch.addEventListener("change", syncLiveUi);
+  voiceStopBtn.addEventListener("click", stopVoice);
+  if (SpeechRec) {
+    micBtn.addEventListener("click", () => {
+      if (sendBtn.disabled) return;
+      stopVoice();
+      if (recognition) { try { recognition.stop(); } catch {} }
+      recognition = new SpeechRec();
+      recognition.lang = navigator.language || "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      micBtn.classList.add("listening");
+      liveStatus.textContent = "Listening... speak your question";
+      recognition.onresult = (event) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || "";
+        if (transcript.trim()) sendQuestion(transcript);
+      };
+      recognition.onerror = () => {
+        liveStatus.textContent = "Mic paused — type or tap mic again";
+      };
+      recognition.onend = () => {
+        micBtn.classList.remove("listening");
+        if (liveMode) liveStatus.textContent = "Live Mode on: streaming + voice + mic";
+      };
+      recognition.start();
+    });
   }
 
   fab.addEventListener("click", () => setOpen(!isOpen()));
@@ -480,7 +700,7 @@ export default {
       });
     }
 
-    if (pathname === "/api/chat") {
+    if (pathname === "/api/chat" || pathname === "/api/chat/stream") {
       if (origin && !ALLOWED_ORIGINS.has(origin)) {
         return jsonResponse({ error: "Origin not allowed by Pollux CORS policy" }, 403, { Vary: "Origin" });
       }
@@ -535,9 +755,15 @@ export default {
         }
       }
       const pageHint = typeof body?.pageUrl === "string" ? `\n[Visitor is currently viewing: ${body.pageUrl.slice(0, 120)}]` : "";
-      contents.push({ role: "user", parts: [{ text: `${message}${pageHint}` }] });
+      const liveHint =
+        typeof body?.liveContext === "string" && body.liveContext.trim()
+          ? `\n[Live context: ${body.liveContext.trim().slice(0, 240)}]`
+          : "";
+      contents.push({ role: "user", parts: [{ text: `${message}${pageHint}${liveHint}` }] });
 
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+      const wantStream = body?.stream === true || pathname === "/api/chat/stream";
+      const geminiMethod = wantStream ? "streamGenerateContent?alt=sse" : "generateContent";
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:${geminiMethod}`;
       const geminiRes = await fetch(geminiUrl, {
         method: "POST",
         headers: {
@@ -560,6 +786,58 @@ export default {
           502,
           corsHeaders(origin)
         );
+      }
+
+      if (wantStream && geminiRes.body) {
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        const stream = new ReadableStream({
+          async start(controller) {
+            const reader = geminiRes.body.getReader();
+            try {
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+                for (const line of lines) {
+                  if (!line.startsWith("data:")) continue;
+                  const raw = line.slice(5).trim();
+                  if (!raw || raw === "[DONE]") continue;
+                  try {
+                    const parsed = JSON.parse(raw);
+                    const chunkText = (parsed?.candidates?.[0]?.content?.parts || [])
+                      .filter((p) => !p?.thought)
+                      .map((p) => p?.text || "")
+                      .join("");
+                    if (chunkText) {
+                      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: chunkText })}\n\n`));
+                    }
+                  } catch {}
+                }
+              }
+              controller.enqueue(
+                encoder.encode(
+                  `data: ${JSON.stringify({ done: true, model: GEMINI_MODEL, remainingRequests: rate.remaining })}\n\n`
+                )
+              );
+              controller.close();
+            } catch (err) {
+              controller.error(err);
+            }
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            ...corsHeaders(origin),
+          },
+        });
       }
 
       const data = await geminiRes.json();

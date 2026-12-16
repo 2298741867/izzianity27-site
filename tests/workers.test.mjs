@@ -92,10 +92,43 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     assert.ok(js.includes("Ask Pollux"));
     assert.ok(js.includes("https://pollux.izzianity27.org/api/chat"));
     assert.ok(js.includes('popover="manual"'));
+    assert.ok(js.includes('id="live-switch"'));
+    assert.ok(js.includes("text/event-stream"));
     assert.ok(js.includes("iz-world-calendar-2027"));
     assert.ok(js.includes("covenant"));
     assert.ok(js.includes("izzianity27"));
     assert.ok(js.includes("izzi"));
+  });
+
+  it("streams SSE responses in Live Mode when stream=true", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(
+        'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}\n\n' +
+          'data: {"candidates":[{"content":{"parts":[{"text":"from Live Pollux!"}]}}]}\n\n',
+        { status: 200, headers: { "Content-Type": "text/event-stream" } }
+      );
+    try {
+      const streamRes = await polluxWorker.fetch(
+        new Request("https://pollux.izzianity27.org/api/chat", {
+          method: "POST",
+          headers: {
+            Origin: "https://covenant.izzianity27.org",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ message: "Hi", stream: true, liveContext: "Title: Test" }),
+        }),
+        { GEMINI_API_KEY: "test_key_only" }
+      );
+      assert.equal(streamRes.status, 200);
+      assert.match(streamRes.headers.get("content-type") || "", /text\/event-stream/);
+      const body = await streamRes.text();
+      assert.ok(body.includes("Hello "));
+      assert.ok(body.includes("from Live Pollux!"));
+      assert.ok(body.includes('"done":true'));
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it("enforces CORS allowlist and preflight on /api/chat for all four URLs", async () => {
