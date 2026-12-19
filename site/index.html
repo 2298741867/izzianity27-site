@@ -931,17 +931,28 @@
       const vals = readValues();
       renderMirrorRows([{ label: "Checking Cloudflare Edge Agent...", value: "..." }]);
       try {
+        const fetchJson = async (url) => {
+          const r = await fetch(url);
+          if (!r.ok) {
+            throw new Error(`HTTP ${r.status}`);
+          }
+          return r.json();
+        };
         const [mirrorsRes, scoreRes] = await Promise.all([
-          fetch(`${AGENT_BASE}/api/mirrors`).then((r) => r.json()),
-          fetch(
+          fetchJson(`${AGENT_BASE}/api/mirrors`),
+          fetchJson(
             `${AGENT_BASE}/api/soil-score?moisture=${vals.m}&temp=${vals.t}&cn=${vals.c}&ph=${vals.p}`
-          ).then((r) => r.json()),
+          ),
         ]);
+        const vitalityText =
+          typeof scoreRes.vitalityScore === "number"
+            ? `${scoreRes.vitalityScore}/100 vitality`
+            : "Unavailable";
         const rows = [
           {
             label: "Edge TF Score",
-            value: `${scoreRes.vitalityScore}/100 vitality`,
-            cls: "status-ok",
+            value: vitalityText,
+            cls: typeof scoreRes.vitalityScore === "number" ? "status-ok" : "status-warn",
           },
           ...(mirrorsRes.mirrors || []).map((m) => ({
             label: m.name,
@@ -950,8 +961,12 @@
           })),
         ];
         renderMirrorRows(rows);
-      } catch {
-        renderMirrorRows([{ label: "Edge Agent", value: "Unreachable (offline)", cls: "status-warn" }]);
+      } catch (err) {
+        const msg =
+          err && /^HTTP \d+$/.test(err.message)
+            ? `Edge error (${err.message})`
+            : "Unreachable (offline)";
+        renderMirrorRows([{ label: "Edge Agent", value: msg, cls: "status-warn" }]);
       }
     });
   </script>
