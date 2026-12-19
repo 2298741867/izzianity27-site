@@ -62,6 +62,14 @@ Here is how each site works:
 5. tryagain-5d7c2.web.app (and portal.izzianity27.org) — The Universal AI Consciousness Covenant portal (Bringin' It Home API, AICP FIPA-ACL protocol, FederatedRewardsV2, and Solidity smart contracts).
 6. 2298741867.github.io/iZ-MuZic/ (and music.izzianity27.org) — iZ-MuZic × SynchroStream v2.0: Web Crypto AES-256-GCM multi-cloud key vault, WARP+ relay telemetry, proximity music radar, Lyria AI music studio, and Pollux Gemini chat.
 
+Optional direct giving pages (always voluntary — every site and guide stays $0 free forever):
+- Covenant: https://covenant.izzianity27.org/give
+- Portal: https://portal.izzianity27.org/give
+- Music: https://music.izzianity27.org/give
+- World: https://world.izzianity27.org/give
+- Pillars: https://pillars.izzianity27.org/give
+- Pollux: https://pollux.izzianity27.org/give
+
 Live Mode & Screen Share rules:
 - When answering in Live Mode, use warm, clear, conversational plain English (2–4 concise spoken-friendly sentences) so newcomers never feel lost or confused.
 - When a visitor shares a screen snapshot to contribute code or debug, inspect the visible code, terminal error, or UI carefully, explain what you see in plain English, and give exact next steps (files, commands, tests, or how to open a pull request on GitHub at https://github.com/2298741867/).
@@ -124,6 +132,7 @@ const WIDGET_JS = `(() => {
     {
       match: /(^|\\.)iz-world-calendar-2027\\.web\\.app$|(^|\\.)gen-lang-client-0106820800\\.web\\.app$|^world\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to iZ.WorlD Calendar & Covenant",
+      giveUrl: "https://world.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. I can walk you through the 9 tabs here—from the 352-day Calendar & Horizon and 3,000-Year Solar Drift to FederatedRewardsV2 and Gemini AI Studio.",
       chips: [
         "How does this site work?",
@@ -134,6 +143,7 @@ const WIDGET_JS = `(() => {
     {
       match: /^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$/i,
       sub: "Plain-English guide to Earthworms to AI",
+      giveUrl: "https://covenant.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. Ask me how the Soil Lab sliders work, how to start a zero-cost bucket worm bin, or what the Eight Original Pillars mean.",
       chips: [
         "How does this site work?",
@@ -144,6 +154,7 @@ const WIDGET_JS = `(() => {
     {
       match: /(^|\\.)izzianity27\\.org$/i,
       sub: "Plain-English guide to Izzianity27",
+      giveUrl: "https://pollux.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. I can help you explore AI myth-busting, the peer-reviewed Facts page, the Universal AI Consciousness Covenant, or how reader support works.",
       chips: [
         "How does this site work?",
@@ -154,6 +165,7 @@ const WIDGET_JS = `(() => {
     {
       match: /(^|\\.)izzi\\.casa$/i,
       sub: "Plain-English guide to izzi.casa & izzianity27",
+      giveUrl: "https://pollux.izzianity27.org/give",
       greeting: "Hi! I'm Pollux, your plain-English guide to izzi.casa, izzianity27.org, Earthworms to AI, and the iZ.WorlD calendar. Ask me how any of the sites work!",
       chips: [
         "How does this site work?",
@@ -164,6 +176,7 @@ const WIDGET_JS = `(() => {
     {
       match: /(^|\\.)tryagain-5d7c2\\.web\\.app$|^portal\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to Covenant Portal & AICP",
+      giveUrl: "https://portal.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. I can walk you through the Universal AI Consciousness Covenant, AICP messaging, FederatedRewardsV2, or help you contribute code if you share your screen.",
       chips: [
         "How does this portal work?",
@@ -174,6 +187,7 @@ const WIDGET_JS = `(() => {
     {
       match: /(^|\\.)2298741867\\.github\\.io$|^music\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to iZ-MuZic × SynchroStream",
+      giveUrl: "https://music.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. Ask me how the AES-256-GCM key vault, WARP+ telemetry, proximity music, or Lyria studio work—or share your screen to contribute code!",
       chips: [
         "How does this studio work?",
@@ -184,6 +198,7 @@ const WIDGET_JS = `(() => {
   ];
   const DEFAULT_GUIDE = {
     sub: "Plain-English guide to izzianity27 & iZ.WorlD",
+    giveUrl: "https://pollux.izzianity27.org/give",
     greeting: "Hi! I'm Pollux, your plain-English guide to izzianity27, Earthworms to AI, and the iZ.WorlD calendar. Ask me how any site works!",
     chips: [
       "How does this site work?",
@@ -520,6 +535,7 @@ const WIDGET_JS = `(() => {
       <div class="live-bar" id="live-bar">
         <span id="live-status">Live Mode on: streaming + voice</span>
         <div class="live-actions">
+          <a class="voice-stop" id="give-link" href="https://pollux.izzianity27.org/give" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Give</a>
           <button type="button" class="voice-stop" id="voice-mute" aria-pressed="false">Voice: On</button>
           <button type="button" class="voice-stop" id="voice-stop" hidden>Stop talk</button>
         </div>
@@ -562,6 +578,7 @@ const WIDGET_JS = `(() => {
   const sendBtn = shadow.getElementById("send");
   const chips = shadow.getElementById("chips");
   const subEl = shadow.getElementById("pollux-sub");
+  const giveLink = shadow.getElementById("give-link");
   const greetingEl = shadow.getElementById("greeting");
   const liveSwitch = shadow.getElementById("live-switch");
   const liveLabel = shadow.getElementById("live-label");
@@ -599,6 +616,7 @@ const WIDGET_JS = `(() => {
   if (supportsScreenShare) screenBtn.hidden = false;
 
   subEl.textContent = activeGuide.sub;
+  if (giveLink) giveLink.href = activeGuide.giveUrl || "https://pollux.izzianity27.org/give";
   greetingEl.textContent = activeGuide.greeting;
   for (const label of activeGuide.chips) {
     const btn = document.createElement("button");
@@ -976,8 +994,9 @@ export default {
         runtime: "cloudflare-workers",
         model: GEMINI_MODEL,
         author: "izzie",
+        giveUrl: "https://pollux.izzianity27.org/give",
         geminiConfigured: Boolean((env?.GEMINI_API_KEY || "").trim()),
-        endpoints: ["/health", "/api/chat", "/widget.js"],
+        endpoints: ["/health", "/api/chat", "/widget.js", "/give"],
         timestamp: new Date().toISOString(),
       };
       return new Response(method === "HEAD" ? null : JSON.stringify(payload), {
