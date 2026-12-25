@@ -130,13 +130,34 @@ export default {
         return jsonResponse({ verified: false, error: check.error }, check.status);
       }
       const event = check.event || {};
+      const obj = event.data && typeof event.data === "object" && event.data.object && typeof event.data.object === "object"
+        ? event.data.object
+        : {};
+      const eventId = typeof event.id === "string" ? event.id : "unknown";
+      const eventType = typeof event.type === "string" ? event.type : "unknown";
+      const receivedAt = new Date().toISOString();
+      // Structured non-PII summary for Cloudflare Workers Observability (never log client_secret or raw payload)
+      console.log(JSON.stringify({
+        source: "stripe",
+        verified: true,
+        eventId,
+        eventType,
+        livemode: Boolean(event.livemode),
+        objectId: typeof obj.id === "string" ? obj.id : undefined,
+        amount: typeof obj.amount === "number" ? obj.amount : typeof obj.amount_total === "number" ? obj.amount_total : undefined,
+        amountReceived: typeof obj.amount_received === "number" ? obj.amount_received : undefined,
+        currency: typeof obj.currency === "string" ? obj.currency : undefined,
+        status: typeof obj.status === "string" ? obj.status : undefined,
+        receivedAt,
+      }));
       return jsonResponse({
         received: true,
         verified: true,
         source: "stripe",
-        eventId: typeof event.id === "string" ? event.id : "unknown",
-        eventType: typeof event.type === "string" ? event.type : "unknown",
-        receivedAt: new Date().toISOString(),
+        eventId,
+        eventType,
+        livemode: Boolean(event.livemode),
+        receivedAt,
       });
     }
 
