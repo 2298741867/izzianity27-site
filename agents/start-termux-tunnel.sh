@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
 
-ROOT="$HOME/izzianity27-brand"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TOKEN_FILE="$ROOT/.cloudflared-tunnel-token"
 
 if [ ! -s "$TOKEN_FILE" ]; then
@@ -11,7 +11,8 @@ fi
 
 command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock || true
 
-export CLOUDFLARE_TUNNEL_TOKEN="$(tr -d '\r\n' < "$TOKEN_FILE")"
+export TUNNEL_TOKEN="$(tr -d '\r\n' < "$TOKEN_FILE")"
+export CLOUDFLARE_TUNNEL_TOKEN="$TUNNEL_TOKEN"
 cd "$ROOT"
 
 # Start the multi-agent gateway on port 8000 (serving /health, /agents/soil, /agents/covenant)
@@ -23,4 +24,4 @@ cleanup() {
 }
 trap cleanup INT TERM EXIT
 
-exec cloudflared tunnel --no-autoupdate run --token "$CLOUDFLARE_TUNNEL_TOKEN"
+exec cloudflared tunnel --no-autoupdate run

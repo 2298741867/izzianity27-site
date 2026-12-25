@@ -146,7 +146,7 @@ resource "cloudflare_pages_domain" "izzianity27_covenant" {
   depends_on = [cloudflare_record.izzianity27_covenant_dns]
 }
 
-# --- Permanent named Cloudflare Tunnel for agents.izzianity27.org & hooks.izzianity27.org ---
+# --- Permanent named Cloudflare Tunnel for agents.izzianity27.org ---
 
 resource "random_id" "tunnel_secret" {
   byte_length = 32

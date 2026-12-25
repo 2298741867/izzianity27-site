@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { describe, it } from "node:test";
+import agentWorker from "../worker/src/index.mjs";
 import hooksWorker from "../workers/hooks/src/index.mjs";
 import polluxWorker from "../workers/pollux/src/index.mjs";
 
@@ -219,5 +220,33 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
       {}
     );
     assert.equal(blocked.status, 403);
+  });
+});
+
+describe("Cloudflare Worker: izzianity27-agent", () => {
+  it("normalizes trailing slashes and rejects disallowed CORS origins", async () => {
+    const healthRes = await agentWorker.fetch(new Request("https://izzianity27-agent.workers.dev/api/health/"));
+    assert.equal(healthRes.status, 200);
+
+    const blocked = await agentWorker.fetch(
+      new Request("https://izzianity27-agent.workers.dev/api/health", {
+        headers: { Origin: "https://evil.example.com" },
+      })
+    );
+    assert.equal(blocked.status, 403);
+  });
+
+  it("reports canonical PT office hours", async () => {
+    const res = await agentWorker.fetch(
+      new Request("https://izzianity27-agent.workers.dev/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "What are your office hours?" }),
+      })
+    );
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.match(data.reply, /6:00–9:00 PM PT/);
+    assert.doesNotMatch(data.reply, /EST \(UTC-5\)/);
   });
 });

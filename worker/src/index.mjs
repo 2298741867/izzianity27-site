@@ -32,15 +32,21 @@ const PILLARS = [
   "Love",
 ];
 
-function corsHeaders(req) {
+function isAllowedOrigin(origin) {
+  return Boolean(origin && (ALLOWED_ORIGINS.has(origin) || origin.endsWith(".izzianity27.pages.dev")));
+}
+
+function corsHeaders(req, includeJsonContentType = true) {
   const origin = req.headers.get("Origin");
   const headers = {
-    "Content-Type": "application/json; charset=utf-8",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Cache-Control": "no-store",
   };
-  if (origin && (ALLOWED_ORIGINS.has(origin) || origin.endsWith(".izzianity27.pages.dev"))) {
+  if (includeJsonContentType) {
+    headers["Content-Type"] = "application/json; charset=utf-8";
+  }
+  if (isAllowedOrigin(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Vary"] = "Origin";
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
@@ -133,7 +139,7 @@ function answerStewardQuestion(message) {
   if (q.includes("hour") || q.includes("pacific") || q.includes("schedule") || q.includes("meet")) {
     return {
       reply:
-        "Cross-Pacific Steward Office Hours run Monday–Friday, 12:00 PM – 1:00 AM EST (UTC-5), overlapping North America with Tokyo, Seoul, Taipei, and Beijing.",
+        "Cross-Pacific Steward Office Hours (Primary: PT) run Tue & Thu 6:00–9:00 PM PT (Wed & Fri 10:00 AM–1:00 PM UTC+8 China/Taiwan, 11:00 AM–2:00 PM UTC+9 Japan/S. Korea), Wed 10:00 AM–2:00 PM PT, and Sat 5:00–8:00 PM PT (Sun 9:00 AM–12:00 PM UTC+8, 10:00 AM–1:00 PM UTC+9). Mon, Fri & Sun remain open 24/7 for async inquiries and guides.",
       nextStep: "Join the next circle or grab the 24/7 multilingual Earthworm Starter Guides (EN, ES, JA, KO, ZH).",
     };
   }
@@ -153,13 +159,24 @@ function answerStewardQuestion(message) {
 
 export default {
   async fetch(request) {
+    const origin = request.headers.get("Origin");
+    if (origin && !isAllowedOrigin(origin)) {
+      return new Response(JSON.stringify({ error: "Origin not allowed by CORS policy" }), {
+        status: 403,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+          Vary: "Origin",
+        },
+      });
+    }
     const headers = corsHeaders(request);
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers });
+      return new Response(null, { status: 204, headers: corsHeaders(request, false) });
     }
 
     const url = new URL(request.url);
-    const pathname = url.pathname;
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
     if (pathname === "/" || pathname === "/api/health") {
       return new Response(

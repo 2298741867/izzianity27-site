@@ -168,7 +168,7 @@ let cloudflaredProc = null;
 
 function startTunnel() {
   const args = TUNNEL_TOKEN
-    ? ["tunnel", "--no-autoupdate", "run", "--token", TUNNEL_TOKEN]
+    ? ["tunnel", "--no-autoupdate", "run"]
     : ["tunnel", "--no-autoupdate", "--url", `http://${HOST}:${PORT}`];
 
   console.log(
@@ -177,7 +177,11 @@ function startTunnel() {
       : `[tunnel] Starting quick Cloudflare Tunnel for http://${HOST}:${PORT}`
   );
 
-  cloudflaredProc = spawn("cloudflared", args, { stdio: ["ignore", "pipe", "pipe"] });
+  const env = TUNNEL_TOKEN ? { ...process.env, TUNNEL_TOKEN } : process.env;
+  cloudflaredProc = spawn("cloudflared", args, { stdio: ["ignore", "pipe", "pipe"], env });
+  cloudflaredProc.on("error", (err) => {
+    console.error(`[tunnel] Failed to spawn cloudflared: ${err.message}`);
+  });
   const handleOutput = (chunk) => {
     const text = chunk.toString();
     const match = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
