@@ -24,6 +24,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://tryagain-5d7c2.web.app",
   "https://izzianity27.web.app",
   "https://world.izzianity27.org",
+  "https://lab.izzianity27.org",
   "https://portal.izzianity27.org",
   "https://music.izzianity27.org",
   "https://pillars.izzianity27.org",
