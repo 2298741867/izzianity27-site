@@ -7,7 +7,7 @@
 //   POST /webhooks/generic  -> Verifies cf-webhook-auth / X-Webhook-Secret against GENERIC_WEBHOOK_SECRET
 
 const STRIPE_TOLERANCE_SEC = 300;
-const MAX_BODY_CHARS = 1024 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -89,6 +89,9 @@ export async function verifyStripeWebhook(rawBody, signatureHeader, secret, nowS
   } catch {
     return { ok: false, status: 400, error: "Invalid JSON payload" };
   }
+  if (event === null || typeof event !== "object" || Array.isArray(event)) {
+    return { ok: false, status: 400, error: "JSON payload must be a plain object" };
+  }
   return { ok: true, event, timestamp };
 }
 
@@ -114,7 +117,7 @@ export default {
     if (pathname === "/webhooks/stripe") {
       if (method !== "POST") return jsonResponse({ error: "Use POST for /webhooks/stripe" }, 405);
       const rawBody = await request.text();
-      if (rawBody.length > MAX_BODY_CHARS) {
+      if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
         return jsonResponse({ verified: false, error: "Payload exceeds 1 MiB limit" }, 413);
       }
       const sigHeader = request.headers.get("stripe-signature");
@@ -152,7 +155,7 @@ export default {
         return jsonResponse({ verified: false, error: "Unauthorized webhook secret" }, 401);
       }
       const rawBody = await request.text();
-      if (rawBody.length > MAX_BODY_CHARS) {
+      if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
         return jsonResponse({ verified: false, error: "Payload exceeds 1 MiB limit" }, 413);
       }
       let parsed = {};
@@ -161,6 +164,9 @@ export default {
           parsed = JSON.parse(rawBody);
         } catch {
           return jsonResponse({ verified: false, error: "Invalid JSON payload" }, 400);
+        }
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return jsonResponse({ verified: false, error: "JSON payload must be a plain object" }, 400);
         }
       }
       return jsonResponse({

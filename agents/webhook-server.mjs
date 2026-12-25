@@ -69,7 +69,11 @@ export function verifyStripeSignature(rawBody, headerValue, secret, nowSec = Mat
   let timestamp = null;
   const v1Sigs = [];
   for (const part of headerValue.split(",")) {
-    const [k, v] = part.trim().split("=", 2);
+    const trimmed = part.trim();
+    const idx = trimmed.indexOf("=");
+    if (idx <= 0) continue;
+    const k = trimmed.slice(0, idx).trim();
+    const v = trimmed.slice(idx + 1).trim();
     if (k === "t" && v) timestamp = Number(v);
     else if (k === "v1" && v) v1Sigs.push(v);
   }
@@ -156,6 +160,9 @@ export function createWebhookServer({
         } catch {
           return sendJson(res, 400, { verified: false, error: "Invalid JSON payload" });
         }
+        if (event === null || typeof event !== "object" || Array.isArray(event)) {
+          return sendJson(res, 400, { verified: false, error: "JSON payload must be a plain object" });
+        }
 
         const summary = {
           source: "stripe",
@@ -181,6 +188,9 @@ export function createWebhookServer({
             payload = JSON.parse(rawBody.toString("utf8"));
           } catch {
             return sendJson(res, 400, { verified: false, error: "Invalid JSON payload" });
+          }
+          if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+            return sendJson(res, 400, { verified: false, error: "JSON payload must be a plain object" });
           }
         }
 

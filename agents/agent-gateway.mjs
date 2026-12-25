@@ -46,12 +46,17 @@ const ECOSYSTEM_MIRRORS = [
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const sigmoid = (x) => 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x))));
+const finiteOr = (v, fallback) => {
+  if (v === null || v === undefined || v === "" || typeof v === "boolean") return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
 
 export function inferSoilHealth({ moisture, temp, cn, ph } = {}) {
-  const m = clamp(Number(moisture ?? 75), 30, 100);
-  const t = clamp(Number(temp ?? 67), 40, 95);
-  const c = clamp(Number(cn ?? 30), 10, 60);
-  const p = clamp(Number(ph ?? 6.8), 4.5, 9.0);
+  const m = clamp(finiteOr(moisture, 75), 30, 100);
+  const t = clamp(finiteOr(temp, 67), 40, 95);
+  const c = clamp(finiteOr(cn, 30), 10, 60);
+  const p = clamp(finiteOr(ph, 6.8), 4.5, 9.0);
   let vec = [(m - 30) / 70, (t - 40) / 55, (c - 10) / 50, (p - 4.5) / 4.5];
   for (const layer of MODEL_WEIGHTS.layers) {
     vec = layer.bias.map((b, j) => {
@@ -107,11 +112,18 @@ async function readJsonBody(req) {
   const raw = Buffer.concat(chunks).toString("utf8").trim();
   if (!raw) return {};
   try {
-    return JSON.parse(raw);
-  } catch {
-    const err = new Error("Invalid JSON body");
-    err.statusCode = 400;
-    throw err;
+    const parsed = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      const err = new Error("JSON body must be a plain object");
+      err.statusCode = 400;
+      throw err;
+    }
+    return parsed;
+  } catch (err) {
+    if (err && err.statusCode === 400) throw err;
+    const parseErr = new Error("Invalid JSON body");
+    parseErr.statusCode = 400;
+    throw parseErr;
   }
 }
 
@@ -143,7 +155,11 @@ export function createAgentRegistry() {
             ECOSYSTEM_MIRRORS.map(async (m) => {
               const started = Date.now();
               try {
-                const r = await fetch(m.url, { method: "HEAD", redirect: "manual" });
+                const r = await fetch(m.url, {
+                  method: "HEAD",
+                  redirect: "manual",
+                  signal: AbortSignal.timeout(10_000),
+                });
                 return { ...m, status: r.status, ok: r.status >= 200 && r.status < 400, latencyMs: Date.now() - started };
               } catch (err) {
                 return { ...m, status: 0, ok: false, error: err.message, latencyMs: Date.now() - started };

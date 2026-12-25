@@ -75,6 +75,7 @@ Live Mode & Screen Share rules:
 - When a visitor shares a screen snapshot to contribute code or debug, inspect the visible code, terminal error, or UI carefully, explain what you see in plain English, and give exact next steps (files, commands, tests, or how to open a pull request on GitHub at https://github.com/2298741867/).
 - Never invent private facts, prices, or paywalls—every community guide, tool, and office hour is free ($0). When a [Visitor is currently viewing: ...] URL is provided, prioritize explaining that specific site first.`;
 
+const MAX_RATE_BUCKETS = 2000;
 const rateBuckets = new Map();
 
 export function checkRateLimit(ip, nowMs = Date.now()) {
@@ -87,9 +88,15 @@ export function checkRateLimit(ip, nowMs = Date.now()) {
   rateBuckets.set(key, bucket);
 
   // Prevent unbounded map growth across long-lived isolates
-  if (rateBuckets.size > 2000) {
+  if (rateBuckets.size > MAX_RATE_BUCKETS) {
     for (const [k, v] of rateBuckets) {
       if (nowMs >= v.resetAt) rateBuckets.delete(k);
+    }
+    if (rateBuckets.size > MAX_RATE_BUCKETS) {
+      for (const k of rateBuckets.keys()) {
+        if (rateBuckets.size <= MAX_RATE_BUCKETS) break;
+        if (k !== key) rateBuckets.delete(k);
+      }
     }
   }
 
@@ -1009,6 +1016,17 @@ export default {
       });
     }
 
+    if (pathname === "/give" && (method === "GET" || method === "HEAD")) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: "https://covenant.izzianity27.org/donate",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
     if (pathname === "/widget.js" && (method === "GET" || method === "HEAD")) {
       return new Response(method === "HEAD" ? null : WIDGET_JS, {
         status: 200,
@@ -1022,7 +1040,7 @@ export default {
     }
 
     if (pathname === "/api/chat" || pathname === "/api/chat/stream") {
-      if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) {
         return jsonResponse({ error: "Origin not allowed by Pollux CORS policy" }, 403, { Vary: "Origin" });
       }
       if (method === "OPTIONS") {
@@ -1097,21 +1115,32 @@ export default {
       const wantStream = body?.stream === true || pathname === "/api/chat/stream";
       const geminiMethod = wantStream ? "streamGenerateContent?alt=sse" : "generateContent";
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:${geminiMethod}`;
-      const geminiRes = await fetch(geminiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: POLLUX_SYSTEM_INSTRUCTION }] },
-          contents,
-          generationConfig: {
-            temperature: 0.6,
-            maxOutputTokens: screenPart ? 700 : 420,
+      let geminiRes;
+      try {
+        geminiRes = await fetch(geminiUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-        }),
-      });
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: POLLUX_SYSTEM_INSTRUCTION }] },
+            contents,
+            generationConfig: {
+              temperature: 0.6,
+              maxOutputTokens: screenPart ? 700 : 420,
+            },
+          }),
+          signal: AbortSignal.timeout(20_000),
+        });
+      } catch (err) {
+        const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+        return jsonResponse(
+          { error: isTimeout ? "Pollux timed out waiting for Gemini." : "Pollux could not reach Gemini right now." },
+          isTimeout ? 504 : 502,
+          corsHeaders(origin)
+        );
+      }
 
       if (!geminiRes.ok) {
         return jsonResponse(

@@ -49,6 +49,16 @@ function corsHeaders(req) {
   return headers;
 }
 
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function finiteOr(value, fallback) {
+  if (value === null || value === undefined || value === "" || typeof value === "boolean") return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
@@ -58,10 +68,10 @@ function sigmoid(x) {
 }
 
 function inferSoilHealth({ moisture, temp, cn, ph }) {
-  const m = clamp(Number(moisture ?? 75), 30, 100);
-  const t = clamp(Number(temp ?? 67), 40, 95);
-  const c = clamp(Number(cn ?? 30), 10, 60);
-  const p = clamp(Number(ph ?? 6.8), 4.5, 9.0);
+  const m = clamp(finiteOr(moisture, 75), 30, 100);
+  const t = clamp(finiteOr(temp, 67), 40, 95);
+  const c = clamp(finiteOr(cn, 30), 10, 60);
+  const p = clamp(finiteOr(ph, 6.8), 4.5, 9.0);
 
   let vec = [(m - 30) / 70, (t - 40) / 55, (c - 10) / 50, (p - 4.5) / 4.5];
   for (const layer of MODEL_WEIGHTS.layers) {
@@ -173,7 +183,11 @@ export default {
         MIRRORS.map(async (m) => {
           const started = Date.now();
           try {
-            const res = await fetch(m.url, { method: "HEAD", redirect: "follow" });
+            const res = await fetch(m.url, {
+              method: "HEAD",
+              redirect: "follow",
+              signal: AbortSignal.timeout(10_000),
+            });
             return {
               name: m.name,
               url: m.url,
@@ -212,6 +226,9 @@ export default {
         } catch {
           return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400, headers });
         }
+        if (!isPlainObject(input)) {
+          return new Response(JSON.stringify({ error: "JSON body must be a plain object" }), { status: 400, headers });
+        }
       } else {
         input = {
           moisture: url.searchParams.get("moisture") ?? 75,
@@ -229,6 +246,9 @@ export default {
         body = await request.json();
       } catch {
         return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400, headers });
+      }
+      if (!isPlainObject(body)) {
+        return new Response(JSON.stringify({ error: "JSON body must be a plain object" }), { status: 400, headers });
       }
       const response = answerStewardQuestion(body.message);
       const soil =

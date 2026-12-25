@@ -53,13 +53,18 @@ const MIRRORS = [
 let activeTunnelUrl = TUNNEL_TOKEN ? "https://agents.izzianity27.org" : null;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const finiteOr = (v, fallback) => {
+  if (v === null || v === undefined || v === "" || typeof v === "boolean") return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
 const sigmoid = (x) => 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x))));
 
 function inferSoilHealth({ moisture, temp, cn, ph }) {
-  const m = clamp(Number(moisture ?? 75), 30, 100);
-  const t = clamp(Number(temp ?? 67), 40, 95);
-  const c = clamp(Number(cn ?? 30), 10, 60);
-  const p = clamp(Number(ph ?? 6.8), 4.5, 9.0);
+  const m = clamp(finiteOr(moisture, 75), 30, 100);
+  const t = clamp(finiteOr(temp, 67), 40, 95);
+  const c = clamp(finiteOr(cn, 30), 10, 60);
+  const p = clamp(finiteOr(ph, 6.8), 4.5, 9.0);
   let vec = [(m - 30) / 70, (t - 40) / 55, (c - 10) / 50, (p - 4.5) / 4.5];
   for (const layer of MODEL_WEIGHTS.layers) {
     vec = layer.bias.map((b, j) => {
@@ -121,7 +126,11 @@ const server = http.createServer(async (req, res) => {
         MIRRORS.map(async (m) => {
           const started = Date.now();
           try {
-            const r = await fetch(m.url, { method: "HEAD", redirect: "follow" });
+            const r = await fetch(m.url, {
+              method: "HEAD",
+              redirect: "follow",
+              signal: AbortSignal.timeout(10_000),
+            });
             return { ...m, ok: r.ok, status: r.status, latencyMs: Date.now() - started };
           } catch (err) {
             return { ...m, ok: false, status: 0, error: err.message, latencyMs: Date.now() - started };
@@ -132,9 +141,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Serve static files from site/
-    const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(pathname);
+    } catch {
+      return sendJson(res, 400, { error: "Invalid URL encoding" });
+    }
+    const rel = decodedPath === "/" ? "index.html" : decodedPath.replace(/^\/+/, "");
     const target = path.resolve(SITE_DIR, rel);
-    if (!target.startsWith(SITE_DIR) || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+    const insideSite = target === SITE_DIR || target.startsWith(SITE_DIR + path.sep);
+    if (!insideSite || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
       return sendJson(res, 404, { error: "Not found" });
     }
     const ext = path.extname(target).toLowerCase();

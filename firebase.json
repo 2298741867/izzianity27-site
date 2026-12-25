@@ -8,6 +8,13 @@
       "**/node_modules/**"
     ],
     "cleanUrls": true,
+    "redirects": [
+      {
+        "source": "/give",
+        "destination": "/donate",
+        "type": 302
+      }
+    ],
     "headers": [
       {
         "source": "**/*.md",
