@@ -2,6 +2,7 @@
 // izzianity27 — 24/7 Cloudflare Worker Webhook Receiver (hooks.izzianity27.org)
 //
 // Endpoints:
+//   GET  /                  -> HTTP 200 heartbeat JSON
 //   GET  /health            -> HTTP 200 health JSON
 //   POST /webhooks/stripe   -> Verifies Stripe-Signature via SubtleCrypto HMAC-SHA256 + STRIPE_WEBHOOK_SECRET
 //   POST /webhooks/generic  -> Verifies cf-webhook-auth / X-Webhook-Secret against GENERIC_WEBHOOK_SECRET
@@ -101,6 +102,16 @@ export default {
     const pathname = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
 
+    if (pathname === "/" && (method === "GET" || method === "HEAD")) {
+      return jsonResponse({
+        status: "ok",
+        service: "izzianity27-hooks",
+        pipeline: "pipeline://TRU3 -&- PUR3",
+        endpoints: ["/", "/health", "/webhooks/stripe", "/webhooks/generic"],
+        timestamp: new Date().toISOString(),
+      });
+    }
+
     if (pathname === "/health" && method === "GET") {
       return jsonResponse({
         status: "ok",
@@ -199,6 +210,6 @@ export default {
       });
     }
 
-    return jsonResponse({ error: "Not found", endpoints: ["/health", "/webhooks/stripe", "/webhooks/generic"] }, 404);
+    return jsonResponse({ error: "Not found", endpoints: ["/", "/health", "/webhooks/stripe", "/webhooks/generic"] }, 404);
   },
 };
