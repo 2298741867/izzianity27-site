@@ -2,6 +2,7 @@
 // izzianity27 — Pollux Plain-English AI Guide Worker (pollux.izzianity27.org)
 //
 // Endpoints:
+//   GET  /           -> HTTP 200 heartbeat JSON (pipeline://TRU3 -&- PUR3)
 //   GET  /health     -> HTTP 200 status JSON
 //   POST /api/chat   -> Gemini API proxy with strict CORS allowlist + per-IP rate limiting
 //   GET  /widget.js  -> Lightweight Shadow-DOM floating "Ask Pollux" chat bubble
@@ -995,6 +996,24 @@ export default {
     const method = request.method.toUpperCase();
     const origin = request.headers.get("Origin") || "";
 
+    if (pathname === "/" && (method === "GET" || method === "HEAD")) {
+      const payload = {
+        status: "ok",
+        service: "izzianity27-pollux",
+        pipeline: "pipeline://TRU3 -&- PUR3",
+        endpoints: ["/", "/health", "/api/chat", "/widget.js", "/give"],
+        timestamp: new Date().toISOString(),
+      };
+      return new Response(method === "HEAD" ? null : JSON.stringify(payload), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
     if (pathname === "/health" && (method === "GET" || method === "HEAD")) {
       const payload = {
         status: "ok",
@@ -1004,7 +1023,7 @@ export default {
         author: "izzie",
         giveUrl: "https://pollux.izzianity27.org/give",
         geminiConfigured: Boolean((env?.GEMINI_API_KEY || "").trim()),
-        endpoints: ["/health", "/api/chat", "/widget.js", "/give"],
+        endpoints: ["/", "/health", "/api/chat", "/widget.js", "/give"],
         timestamp: new Date().toISOString(),
       };
       return new Response(method === "HEAD" ? null : JSON.stringify(payload), {
@@ -1222,6 +1241,6 @@ export default {
       );
     }
 
-    return jsonResponse({ error: "Not found", endpoints: ["/health", "/api/chat", "/widget.js"] }, 404);
+    return jsonResponse({ error: "Not found", endpoints: ["/", "/health", "/api/chat", "/widget.js", "/give"] }, 404);
   },
 };
