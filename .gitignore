@@ -9,5 +9,7 @@ outreach-reviews.md
 agents/tunnel-url.txt
 agents/status.json
 node_modules/
+__pycache__/
+*.pyc
 
 

@@ -24,6 +24,8 @@ const ALLOWED_ORIGINS = new Set([
   "https://gen-lang-client-0106820800.web.app",
   "https://tryagain-5d7c2.web.app",
   "https://izzianity27.web.app",
+  "http://127.0.0.1:4174",
+  "http://localhost:4174",
   "https://world.izzianity27.org",
   "https://lab.izzianity27.org",
   "https://portal.izzianity27.org",
@@ -150,7 +152,7 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$/i,
+      match: /^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$|^izzianity27\\.web\\.app$/i,
       sub: "Plain-English guide to Earthworms to AI",
       giveUrl: "https://covenant.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. Ask me how the Soil Lab sliders work, how to start a zero-cost bucket worm bin, or what the Eight Original Pillars mean.",
@@ -161,7 +163,7 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /(^|\\.)izzianity27\\.org$/i,
+      match: /^(www\\.)?izzianity27\\.org$/i,
       sub: "Plain-English guide to Izzianity27",
       giveUrl: "https://pollux.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. I can help you explore AI myth-busting, the peer-reviewed Facts page, the Universal AI Consciousness Covenant, or how reader support works.",
@@ -194,7 +196,7 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /(^|\\.)2298741867\\.github\\.io$|^music\\.izzianity27\\.org$/i,
+      match: /^music\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to iZ-MuZic × SynchroStream",
       giveUrl: "https://music.izzianity27.org/give",
       greeting: "Hi! I'm Pollux. Ask me how the AES-256-GCM key vault, WARP+ telemetry, proximity music, or Lyria studio work—or share your screen to contribute code!",
@@ -215,7 +217,15 @@ const WIDGET_JS = `(() => {
       "Explain the iZ.WorlD calendar",
     ],
   };
-  const activeGuide = SITE_GUIDES.find((g) => g.match.test(location.hostname)) || DEFAULT_GUIDE;
+  const githubHost = /(^|\\.)2298741867\\.github\\.io$/i.test(location.hostname);
+  const githubPath = location.pathname || "/";
+  const activeGuide = githubHost
+    ? (/^\\/iZ-MuZic(\\/|$)/i.test(githubPath)
+        ? SITE_GUIDES.find((g) => g.match.test("music.izzianity27.org"))
+        : /^\\/izzianity27-site(\\/|$)/i.test(githubPath)
+          ? SITE_GUIDES.find((g) => g.match.test("covenant.izzianity27.org"))
+          : DEFAULT_GUIDE)
+    : SITE_GUIDES.find((g) => g.match.test(location.hostname)) || DEFAULT_GUIDE;
 
   const host = document.createElement("div");
   host.id = "pollux-guide-host";
@@ -264,6 +274,11 @@ const WIDGET_JS = `(() => {
         font-size: 14px;
         cursor: pointer;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      }
+      @media (max-width: 520px) {
+        :host { right: 10px; bottom: 10px; }
+        .fab { padding: 12px; }
+        .fab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       }
       .fab:focus-visible, .close:focus-visible, .chip:focus-visible, .send:focus-visible, input:focus-visible {
         outline: 2px solid var(--brand);
@@ -573,8 +588,8 @@ const WIDGET_JS = `(() => {
         <button type="submit" value="allow" class="consent-btn consent-allow" id="consent-allow">Allow</button>
       </form>
     </dialog>
-    <button type="button" class="fab" id="fab" aria-expanded="false" aria-controls="panel">
-      <span aria-hidden="true">✦</span> Ask Pollux
+    <button type="button" class="fab" id="fab" aria-expanded="false" aria-controls="panel" aria-label="Ask Pollux">
+      <span aria-hidden="true">✦</span> <span class="fab-label">Ask Pollux</span>
     </button>
   \`;
 

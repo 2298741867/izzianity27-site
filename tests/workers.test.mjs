@@ -92,6 +92,8 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     const js = await widgetRes.text();
     assert.doesNotThrow(() => new Function(js));
     assert.ok(js.includes("Ask Pollux"));
+    assert.ok(js.includes('aria-label="Ask Pollux"'));
+    assert.ok(js.includes("fab-label"));
     assert.ok(js.includes("https://pollux.izzianity27.org/api/chat"));
     assert.ok(js.includes('popover="manual"'));
     assert.ok(js.includes('id="live-switch"'));
@@ -107,6 +109,21 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     assert.ok(js.includes("covenant"));
     assert.ok(js.includes("izzianity27"));
     assert.ok(js.includes("izzi"));
+    assert.ok(js.includes("/izzianity27-site"));
+    assert.ok(js.includes("/iZ-MuZic"));
+    assert.doesNotMatch(js, /\(\^\|\\\.\)2298741867\\\.github\\\.io\$\|\^music\\\.izzianity27\\\.org\$/);
+  });
+
+  it("allows the local tunnel origin used by agent:serve", async () => {
+    const allowed = await polluxWorker.fetch(
+      new Request("https://pollux.izzianity27.org/api/chat", {
+        method: "OPTIONS",
+        headers: { Origin: "http://127.0.0.1:4174" },
+      }),
+      {}
+    );
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "http://127.0.0.1:4174");
   });
 
   it("attaches valid screenImage inlineData and rejects invalid screen snapshots", async () => {

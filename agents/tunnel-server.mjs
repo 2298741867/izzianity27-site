@@ -22,7 +22,6 @@ const WEIGHTS_PATH = path.join(SITE_DIR, "soil-model-weights.json");
 const TUNNEL_URL_FILE = path.join(__dirname, "tunnel-url.txt");
 const PORT = Number(process.env.PORT || 4174);
 const HOST = "127.0.0.1";
-const STARTED_AT = Date.now();
 const TOKEN_FILE = path.join(ROOT, ".cloudflared-tunnel-token");
 const SERVE_ONLY = process.argv.includes("--serve-only");
 const TUNNEL_TOKEN = (
@@ -41,6 +40,8 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
 };
 
 const MIRRORS = [
@@ -49,8 +50,6 @@ const MIRRORS = [
   { name: "Firebase Hosting", url: "https://izzianity27.web.app/" },
   { name: "Primary Domain", url: "https://izzianity27.org/" },
 ];
-
-let activeTunnelUrl = TUNNEL_TOKEN ? "https://agents.izzianity27.org" : null;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const finiteOr = (v, fallback) => {
@@ -91,121 +90,146 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-const server = http.createServer(async (req, res) => {
-  try {
-    const url = new URL(req.url || "/", `http://${HOST}:${PORT}`);
-    const pathname = url.pathname;
-
-    if (pathname === "/api/health") {
-      return sendJson(res, 200, {
-        status: "ok",
-        agent: "izzianity27-local-tunnel-agent",
-        author: "izzie",
-        uptimeSec: Math.floor((Date.now() - STARTED_AT) / 1000),
-        tunnelUrl: activeTunnelUrl,
-        model: MODEL_WEIGHTS.model,
-        timestamp: new Date().toISOString(),
-      });
-    }
-
-    if (pathname === "/api/soil-score") {
-      return sendJson(
-        res,
-        200,
-        inferSoilHealth({
-          moisture: url.searchParams.get("moisture") ?? 75,
-          temp: url.searchParams.get("temp") ?? 67,
-          cn: url.searchParams.get("cn") ?? 30,
-          ph: url.searchParams.get("ph") ?? 6.8,
-        })
-      );
-    }
-
-    if (pathname === "/api/mirrors") {
-      const mirrors = await Promise.all(
-        MIRRORS.map(async (m) => {
-          const started = Date.now();
-          try {
-            const r = await fetch(m.url, {
-              method: "HEAD",
-              redirect: "follow",
-              signal: AbortSignal.timeout(10_000),
-            });
-            return { ...m, ok: r.ok, status: r.status, latencyMs: Date.now() - started };
-          } catch (err) {
-            return { ...m, ok: false, status: 0, error: err.message, latencyMs: Date.now() - started };
-          }
-        })
-      );
-      return sendJson(res, 200, { checkedAt: new Date().toISOString(), mirrors });
-    }
-
-    // Serve static files from site/
-    let decodedPath;
-    try {
-      decodedPath = decodeURIComponent(pathname);
-    } catch {
-      return sendJson(res, 400, { error: "Invalid URL encoding" });
-    }
-    const rel = decodedPath === "/" ? "index.html" : decodedPath.replace(/^\/+/, "");
-    const target = path.resolve(SITE_DIR, rel);
-    const insideSite = target === SITE_DIR || target.startsWith(SITE_DIR + path.sep);
-    if (!insideSite || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-      return sendJson(res, 404, { error: "Not found" });
-    }
-    const ext = path.extname(target).toLowerCase();
-    res.writeHead(200, {
-      "Content-Type": MIME[ext] || "application/octet-stream",
-      "X-Content-Type-Options": "nosniff",
-    });
-    fs.createReadStream(target).pipe(res);
-  } catch (err) {
-    sendJson(res, 500, { error: err.message });
+function resolveSiteFile(siteDir, decodedPath) {
+  const rel = decodedPath === "/" ? "index.html" : decodedPath.replace(/^\/+/, "");
+  const candidates = [rel];
+  if (!path.extname(rel)) {
+    candidates.push(`${rel}.html`, path.join(rel, "index.html"));
   }
-});
+  for (const candidate of candidates) {
+    const target = path.resolve(siteDir, candidate);
+    const insideSite = target === siteDir || target.startsWith(siteDir + path.sep);
+    if (!insideSite) continue;
+    if (fs.existsSync(target) && fs.statSync(target).isFile()) return target;
+  }
+  return null;
+}
 
-let cloudflaredProc = null;
+export function createTunnelServer({
+  siteDir = SITE_DIR,
+  startedAt = Date.now(),
+  getTunnelUrl = () => null,
+} = {}) {
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || "/", `http://${HOST}:${PORT}`);
+      const pathname = url.pathname;
 
-function startTunnel() {
-  const args = TUNNEL_TOKEN
-    ? ["tunnel", "--no-autoupdate", "run"]
-    : ["tunnel", "--no-autoupdate", "--url", `http://${HOST}:${PORT}`];
+      if (pathname === "/api/health") {
+        return sendJson(res, 200, {
+          status: "ok",
+          agent: "izzianity27-local-tunnel-agent",
+          author: "izzie",
+          uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
+          tunnelUrl: getTunnelUrl(),
+          model: MODEL_WEIGHTS.model,
+          timestamp: new Date().toISOString(),
+        });
+      }
 
-  console.log(
-    TUNNEL_TOKEN
-      ? "[tunnel] Starting named Cloudflare Tunnel -> https://agents.izzianity27.org"
-      : `[tunnel] Starting quick Cloudflare Tunnel for http://${HOST}:${PORT}`
-  );
+      if (pathname === "/api/soil-score") {
+        return sendJson(
+          res,
+          200,
+          inferSoilHealth({
+            moisture: url.searchParams.get("moisture") ?? 75,
+            temp: url.searchParams.get("temp") ?? 67,
+            cn: url.searchParams.get("cn") ?? 30,
+            ph: url.searchParams.get("ph") ?? 6.8,
+          })
+        );
+      }
 
-  const env = TUNNEL_TOKEN ? { ...process.env, TUNNEL_TOKEN } : process.env;
-  cloudflaredProc = spawn("cloudflared", args, { stdio: ["ignore", "pipe", "pipe"], env });
-  cloudflaredProc.on("error", (err) => {
-    console.error(`[tunnel] Failed to spawn cloudflared: ${err.message}`);
-  });
-  const handleOutput = (chunk) => {
-    const text = chunk.toString();
-    const match = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
-    if (match) {
-      activeTunnelUrl = match[0];
-      fs.writeFileSync(TUNNEL_URL_FILE, activeTunnelUrl + "\n", "utf8");
-      console.log(`[tunnel] Live public URL: ${activeTunnelUrl}`);
+      if (pathname === "/api/mirrors") {
+        const mirrors = await Promise.all(
+          MIRRORS.map(async (m) => {
+            const started = Date.now();
+            try {
+              const r = await fetch(m.url, {
+                method: "HEAD",
+                redirect: "follow",
+                signal: AbortSignal.timeout(10_000),
+              });
+              return { ...m, ok: r.ok, status: r.status, latencyMs: Date.now() - started };
+            } catch (err) {
+              return { ...m, ok: false, status: 0, error: err.message, latencyMs: Date.now() - started };
+            }
+          })
+        );
+        return sendJson(res, 200, { checkedAt: new Date().toISOString(), mirrors });
+      }
+
+      let decodedPath;
+      try {
+        decodedPath = decodeURIComponent(pathname);
+      } catch {
+        return sendJson(res, 400, { error: "Invalid URL encoding" });
+      }
+      const target = resolveSiteFile(siteDir, decodedPath);
+      if (!target) {
+        return sendJson(res, 404, { error: "Not found" });
+      }
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
+      });
+      fs.createReadStream(target).pipe(res);
+    } catch (err) {
+      sendJson(res, 500, { error: err.message });
     }
-  };
-  cloudflaredProc.stdout.on("data", handleOutput);
-  cloudflaredProc.stderr.on("data", handleOutput);
-  cloudflaredProc.on("exit", (code) => {
-    console.log(`[tunnel] cloudflared exited with code ${code}`);
   });
 }
 
-server.listen(PORT, HOST, () => {
-  console.log(`[izzianity27-agent] Listening on http://${HOST}:${PORT}`);
-  if (!SERVE_ONLY) startTunnel();
-});
-
-for (const sig of ["SIGINT", "SIGTERM"]) {
-  process.on(sig, () => {
-    if (cloudflaredProc) cloudflaredProc.kill("SIGTERM");
-    server.close(() => process.exit(0));
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  let activeTunnelUrl = TUNNEL_TOKEN ? "https://agents.izzianity27.org" : null;
+  let cloudflaredProc = null;
+  const server = createTunnelServer({
+    getTunnelUrl: () => activeTunnelUrl,
   });
+
+  function startTunnel() {
+    const args = TUNNEL_TOKEN
+      ? ["tunnel", "--no-autoupdate", "run"]
+      : ["tunnel", "--no-autoupdate", "--url", `http://${HOST}:${PORT}`];
+
+    console.log(
+      TUNNEL_TOKEN
+        ? "[tunnel] Starting named Cloudflare Tunnel -> https://agents.izzianity27.org"
+        : `[tunnel] Starting quick Cloudflare Tunnel for http://${HOST}:${PORT}`
+    );
+
+    const env = TUNNEL_TOKEN ? { ...process.env, TUNNEL_TOKEN } : process.env;
+    cloudflaredProc = spawn("cloudflared", args, { stdio: ["ignore", "pipe", "pipe"], env });
+    cloudflaredProc.on("error", (err) => {
+      console.error(`[tunnel] Failed to spawn cloudflared: ${err.message}`);
+    });
+    const handleOutput = (chunk) => {
+      const text = chunk.toString();
+      const match = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      if (match) {
+        activeTunnelUrl = match[0];
+        fs.writeFileSync(TUNNEL_URL_FILE, activeTunnelUrl + "\n", "utf8");
+        console.log(`[tunnel] Live public URL: ${activeTunnelUrl}`);
+      }
+    };
+    cloudflaredProc.stdout.on("data", handleOutput);
+    cloudflaredProc.stderr.on("data", handleOutput);
+    cloudflaredProc.on("exit", (code) => {
+      console.log(`[tunnel] cloudflared exited with code ${code}`);
+    });
+  }
+
+  server.listen(PORT, HOST, () => {
+    console.log(`[izzianity27-agent] Listening on http://${HOST}:${PORT}`);
+    if (!SERVE_ONLY) startTunnel();
+  });
+
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.on(sig, () => {
+      if (cloudflaredProc) cloudflaredProc.kill("SIGTERM");
+      server.close(() => process.exit(0));
+    });
+  }
 }
