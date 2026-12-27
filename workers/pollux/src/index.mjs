@@ -35,6 +35,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://proof-of-loss.web.app",
   "https://2298741867.github.io",
   "https://pollux.izzianity27.org",
+  "https://help.izzianity27.org",
 ]);
 
 const MAX_SCREEN_IMAGE_B64_CHARS = 1_500_000;
