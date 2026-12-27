@@ -26,14 +26,14 @@ const CORS_ORIGINS = new Set([
 ]);
 
 const SERVICES = [
-  { name: "Main site", url: "https://izzianity27.org" },
-  { name: "Give", url: "https://izzianity27.org/give" },
-  { name: "iZ://WarZ", url: "https://warz.izzianity27.org" },
-  { name: "Verify", url: "https://verify.izzianity27.org/health" },
-  { name: "Rewards", url: "https://rewards.izzianity27.org/health" },
-  { name: "Ask Pollux", url: "https://pollux.izzianity27.org/health" },
-  { name: "Hooks", url: "https://hooks.izzianity27.org/health" },
-  { name: "Help", url: "https://help.izzianity27.org/health" },
+  { name: "Main site", url: "https://izzianity27.org", href: "https://izzianity27.org" },
+  { name: "Give", url: "https://izzianity27.org/give", href: "https://izzianity27.org/give" },
+  { name: "iZ://WarZ", url: "https://warz.izzianity27.org", href: "https://warz.izzianity27.org" },
+  { name: "Verify", url: "https://verify.izzianity27.org/health", href: "https://verify.izzianity27.org" },
+  { name: "Rewards", url: "https://rewards.izzianity27.org/health", href: "https://rewards.izzianity27.org" },
+  { name: "Ask Pollux", url: "https://pollux.izzianity27.org/health", href: "https://pollux.izzianity27.org" },
+  { name: "Hooks", url: "https://hooks.izzianity27.org/health", href: "https://hooks.izzianity27.org" },
+  { name: "Help", url: "https://help.izzianity27.org/health", href: "https://help.izzianity27.org" },
 ];
 
 // simple per-isolate rate limit: 60 api hits / minute / ip
@@ -88,12 +88,12 @@ async function apiStatus(request) {
   const checks = await Promise.all(
     SERVICES.map(async (s) => {
       const started = Date.now();
-      if (s.name === "Help") return { name: s.name, url: s.url, up: true, status: 200, ms: 0, self: true };
+      if (s.name === "Help") return { name: s.name, url: s.url, href: s.href, up: true, status: 200, ms: 0, self: true };
       try {
         const res = await fetchWithTimeout(s.url, { method: "GET", redirect: "follow" }, 5000);
-        return { name: s.name, url: s.url, up: res.status >= 200 && res.status < 400, status: res.status, ms: Date.now() - started };
+        return { name: s.name, url: s.url, href: s.href, up: res.status >= 200 && res.status < 400, status: res.status, ms: Date.now() - started };
       } catch {
-        return { name: s.name, url: s.url, up: false, status: 0, ms: Date.now() - started };
+        return { name: s.name, url: s.url, href: s.href, up: false, status: 0, ms: Date.now() - started };
       }
     })
   );
@@ -302,6 +302,8 @@ button:disabled{opacity:.55;cursor:wait}
 .meta{color:var(--muted);font-size:14px}
 .lights{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .light{background:#0a0e18;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+a.light{display:block;text-decoration:none;color:var(--text);cursor:pointer}
+a.light:hover,a.light:focus-visible{border-color:var(--gold);background:#121a2e;outline:none}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#666;margin-right:8px}
 .dot.up{background:var(--green);box-shadow:0 0 10px var(--green)}.dot.down{background:var(--rose);box-shadow:0 0 10px var(--rose)}
 .support{border-color:#4a3a12;background:linear-gradient(180deg,#1d1808,#12100a)}
@@ -362,7 +364,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
 
   <section>
     <h2><span class="d">∆</span> Are the doors open?</h2>
-    <p class="lede">Live status of every izzianity27 door. Green means open.</p>
+    <p class="lede">Live status of every izzianity27 door. Green means open. Tap a door to go there.</p>
     <div id="lights" class="lights"><div class="light"><span class="dot"></span>Checking…</div></div>
   </section>
 
@@ -428,7 +430,7 @@ $("checkUtc").addEventListener("click",async()=>{
   }catch(e){box.innerHTML="<p class='err'>RPC blocked — try again in a moment.</p>";}
 });
 fetch("/api/status").then((r)=>r.json()).then((data)=>{
-  $("lights").innerHTML=data.services.map((s)=>"<div class='light'><span class='dot "+(s.up?"up":"down")+"'></span>"+esc(s.name)+"</div>").join("");
+  $("lights").innerHTML=data.services.map((s)=>"<a class='light' href='"+esc(s.href||s.url)+"' rel='noopener'><span class='dot "+(s.up?"up":"down")+"'></span>"+esc(s.name)+"</a>").join("");
 }).catch(()=>{$("lights").innerHTML="<div class='light'><span class='dot down'></span>Status check failed</div>";});
 </script>
 </body>
