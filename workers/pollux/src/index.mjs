@@ -2,7 +2,8 @@
 // izzianity27 — Pollux Plain-English AI Guide Worker (pollux.izzianity27.org)
 //
 // Endpoints:
-//   GET  /           -> HTTP 200 heartbeat JSON (pipeline://TRU3 -&- PUR3)
+//   GET  /           -> Ask Pollux chat page for browsers (Accept: text/html);
+//                       HTTP 200 heartbeat JSON otherwise (pipeline://TRU3 -&- PUR3)
 //   GET  /health     -> HTTP 200 status JSON
 //   POST /api/chat   -> Gemini API proxy with strict CORS allowlist + per-IP rate limiting
 //   GET  /widget.js  -> Lightweight Shadow-DOM floating "Ask Pollux" chat bubble
@@ -33,6 +34,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://pillars.izzianity27.org",
   "https://proof-of-loss.web.app",
   "https://2298741867.github.io",
+  "https://pollux.izzianity27.org",
 ]);
 
 const MAX_SCREEN_IMAGE_B64_CHARS = 1_500_000;
@@ -989,6 +991,99 @@ const WIDGET_JS = `(() => {
 })();
 `;
 
+const CHAT_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Pollux — izzianity27</title>
+<meta name="description" content="Ask Pollux, the friendly plain-words guide to izzianity27. Free to use, no sign-up.">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#0a0d14; color:#f3f4f6; }
+  main { max-width:720px; margin:0 auto; padding:28px 18px 40px; }
+  h1 { color:#f5b942; margin:0 0 6px; font-size:2rem; }
+  p.lede { color:#cbd5e1; line-height:1.55; margin:0 0 18px; }
+  #log { display:flex; flex-direction:column; gap:10px; min-height:220px; margin-bottom:14px; }
+  .msg { padding:12px 14px; border-radius:14px; line-height:1.55; white-space:pre-wrap; word-wrap:break-word; max-width:92%; }
+  .you { align-self:flex-end; background:#f5b942; color:#111827; }
+  .pollux { align-self:flex-start; background:#151b29; border:1px solid #2a3348; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:14px; border-radius:12px; border:1px solid #2a3348; background:#111827; color:#f3f4f6; font-size:1rem; }
+  button { padding:14px 20px; border:0; border-radius:12px; background:#f5b942; color:#111827; font-weight:700; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  nav { margin-top:22px; display:flex; flex-wrap:wrap; gap:10px; }
+  nav a { color:#f5b942; text-decoration:none; border:1px solid #2a3348; border-radius:999px; padding:9px 14px; }
+  nav a:hover, nav a:focus { border-color:#f5b942; }
+  .note { color:#94a3b8; font-size:.9rem; margin-top:16px; line-height:1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>∆ Ask Pollux</h1>
+  <p class="lede">Hello, friend. I am Pollux, your friendly guide in plain words. Ask me about izzianity27, finding help, or anything on these sites. It is free, and you do not need to sign up.</p>
+  <div id="log" aria-live="polite">
+    <div class="msg pollux">You are not alone. What would you like to know?</div>
+  </div>
+  <form id="ask">
+    <input id="q" type="text" maxlength="1000" placeholder="Type your question here" autocomplete="off" aria-label="Your question">
+    <button id="send" type="submit">Ask</button>
+  </form>
+  <nav>
+    <a href="https://help.izzianity27.org">Find help</a>
+    <a href="https://izzianity27.org/give">Give</a>
+    <a href="https://izzianity27.org">Main site</a>
+  </nav>
+  <p class="note">If you are in crisis, call or text 988 any time. For local help with food, housing, or bills, dial 2-1-1.</p>
+</main>
+<script>
+  var log = document.getElementById("log");
+  var form = document.getElementById("ask");
+  var input = document.getElementById("q");
+  var send = document.getElementById("send");
+  var history = [];
+  function add(text, mine) {
+    var div = document.createElement("div");
+    div.className = "msg " + (mine ? "you" : "pollux");
+    div.textContent = text;
+    log.appendChild(div);
+    div.scrollIntoView({ behavior: "smooth", block: "end" });
+    return div;
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var question = input.value.trim();
+    if (!question || send.disabled) return;
+    add(question, true);
+    input.value = "";
+    send.disabled = true;
+    var thinking = add("Pollux is thinking...", false);
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: question, history: history.slice(-6), pageUrl: location.href })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) {
+          thinking.textContent = data.error || "Pollux is resting for a moment. Please try again shortly.";
+        } else {
+          var reply = data.reply || "I am here to help. Could you ask that another way?";
+          thinking.textContent = reply;
+          history.push({ role: "user", text: question }, { role: "model", text: reply });
+        }
+      });
+    }).catch(function () {
+      thinking.textContent = "Could not reach Pollux right now. Check your connection and try again.";
+    }).finally(function () {
+      send.disabled = false;
+      input.focus();
+    });
+  });
+</script>
+</body>
+</html>`;
+
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -997,6 +1092,18 @@ export default {
     const origin = request.headers.get("Origin") || "";
 
     if (pathname === "/" && (method === "GET" || method === "HEAD")) {
+      const accept = request.headers.get("Accept") || "";
+      if (accept.includes("text/html")) {
+        return new Response(method === "HEAD" ? null : CHAT_HTML, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            Vary: "Accept",
+          },
+        });
+      }
       const payload = {
         status: "ok",
         service: "izzianity27-pollux",
