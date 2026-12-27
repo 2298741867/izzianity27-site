@@ -33,16 +33,24 @@ describe("static site files", () => {
     );
   });
 
-  it("lists core covenant pages in the sitemap", () => {
+  it("lists only canonical izzianity27.org pages in the sitemap", () => {
     const sitemap = fs.readFileSync(path.join(SITE, "sitemap.xml"), "utf8");
     for (const loc of [
       "https://izzianity27.org/",
       "https://izzianity27.org/give",
       "https://izzianity27.org/donate",
-      "https://covenant.izzianity27.org/give",
       "https://izzianity27.org/myths-debunked",
     ]) {
       assert.ok(sitemap.includes(loc), `missing sitemap loc ${loc}`);
+    }
+    for (const loc of [
+      "https://covenant.izzianity27.org",
+      "https://izzi.casa",
+      "https://izzianity27.web.app",
+      "https://izzianity27.pages.dev",
+      "https://help.izzianity27.org",
+    ]) {
+      assert.equal(sitemap.includes(loc), false, `sitemap should not list ${loc}`);
     }
   });
 
@@ -53,13 +61,16 @@ describe("static site files", () => {
     assert.match(donate, /https:\/\/buy\.stripe\.com\/00weVd6y35Zp3OS0WAeME06/);
     assert.match(donate, /https:\/\/buy\.stripe\.com\/00waEX09FgE32KO9t6eME08/);
     assert.match(donate, /https:\/\/buy\.stripe\.com\/cNieVdbSn9bB0CGcFieME09/);
-    assert.match(donate, /href="\.\/give\.html"/);
+    assert.match(donate, /href="\.\/give"/);
+    assert.doesNotMatch(donate, /href="\.\/give\.html"/);
 
     const give = fs.readFileSync(path.join(SITE, "give.html"), "utf8");
     assert.match(give, /https:\/\/www\.stjude\.org\/donate\/donate-to-st-jude-now\.html/);
     assert.match(give, /https:\/\/soberlivingamerica\.org\/donate\//);
     assert.match(give, /https:\/\/ronaldmcdonaldhouse\.org\/donate/);
     assert.match(give, /https:\/\/donate\.stripe\.com\/dRm8wP6y35Zpdps8p2eME0b/);
+    assert.match(give, /rel="canonical" href="https:\/\/izzianity27\.org\/give"/);
+    assert.match(give, /property="og:title"/);
   });
 
   it("publishes canonical, Open Graph, and favicon tags on core pages", () => {
@@ -70,6 +81,25 @@ describe("static site files", () => {
     assert.ok(fs.existsSync(path.join(SITE, "favicon.svg")));
     assert.ok(fs.existsSync(path.join(SITE, "og-image.png")));
     assert.ok(fs.existsSync(path.join(SITE, "404.html")));
+  });
+
+  it("links Give Direct to /give instead of /give.html", () => {
+    const htmlFiles = fs.readdirSync(SITE).filter((name) => name.endsWith(".html"));
+    assert.ok(htmlFiles.length > 0);
+    for (const name of htmlFiles) {
+      const html = fs.readFileSync(path.join(SITE, name), "utf8");
+      assert.doesNotMatch(
+        html,
+        /href=["']\.\/give\.html["']/,
+        `${name} still links to ./give.html, which 404s on the custom domains`
+      );
+    }
+    const home = fs.readFileSync(path.join(SITE, "index.html"), "utf8");
+    const donate = fs.readFileSync(path.join(SITE, "donate.html"), "utf8");
+    const notFound = fs.readFileSync(path.join(SITE, "404.html"), "utf8");
+    assert.match(home, /href="\.\/give"/);
+    assert.match(donate, /href="\.\/give"/);
+    assert.match(notFound, /href="\.\/give"/);
   });
 });
 
@@ -89,6 +119,10 @@ describe("local tunnel static server", () => {
       const give = await fetch(`${baseUrl}/give`);
       assert.equal(give.status, 200);
       assert.match(await give.text(), /Give Direct/);
+
+      const giveHtml = await fetch(`${baseUrl}/give.html`);
+      assert.equal(giveHtml.status, 200);
+      assert.match(await giveHtml.text(), /Give Direct/);
 
       const robots = await fetch(`${baseUrl}/robots.txt`);
       assert.equal(robots.status, 200);

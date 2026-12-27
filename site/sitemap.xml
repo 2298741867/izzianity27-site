@@ -9,15 +9,4 @@
   <url><loc>https://izzianity27.org/newsletter</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://izzianity27.org/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://izzianity27.org/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://covenant.izzianity27.org/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://covenant.izzianity27.org/give</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://help.izzianity27.org/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://warz.izzianity27.org/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://world.izzianity27.org/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://portal.izzianity27.org/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://music.izzianity27.org/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://pillars.izzianity27.org/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://izzi.casa/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://izzianity27.web.app/</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://izzianity27.pages.dev/</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>
