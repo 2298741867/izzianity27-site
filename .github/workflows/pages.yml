@@ -115,6 +115,16 @@ jobs:
           workingDirectory: workers/pollux
           command: deploy
 
+      - name: Deploy izzianity27-help Worker
+        if: steps.check_cf.outputs.configured == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/help
+          command: deploy
+
   terraform-validate:
     name: Terraform Format & Validate
     runs-on: ubuntu-latest

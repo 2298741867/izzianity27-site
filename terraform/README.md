@@ -4,8 +4,7 @@ Two standalone Terraform stacks for **izzianity27** (authored by izzie):
 
 ## 1. Cloudflare (`terraform/cloudflare/`)
 Provisions and manages:
-- **Primary site (GoDaddy Airo, DNS-only):** `izzianity27.org` (`A 160.153.0.186`, `proxied = false`) and `www.izzianity27.org` (`CNAME izzianity27.org`, `proxied = false`)
-- **Digital Covenant / Earthworm site (Cloudflare Pages):** `covenant.izzianity27.org` (`CNAME izzianity27.pages.dev`, `proxied = true`) + Cloudflare Pages custom domain on `izzianity27`
+- **Primary site (Cloudflare Pages):** `izzianity27.org`, `www.izzianity27.org`, and `covenant.izzianity27.org` (`CNAME izzianity27.pages.dev`, `proxied = true`) + Cloudflare Pages custom domains on `izzianity27`
 - **Multi-Agent Gateway Tunnel:** Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`) with ingress routing:
   - `https://agents.izzianity27.org` → `http://localhost:8000` (`agents/agent-gateway.mjs` multi-agent router)
   - Final required `http_status:404` catch-all rule + matching proxied `CNAME` DNS record

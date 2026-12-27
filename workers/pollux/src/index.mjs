@@ -43,17 +43,13 @@ const POLLUX_SYSTEM_INSTRUCTION = `You are Pollux, the warm, friendly, plain-Eng
 Your primary job is to help everyday, non-technical visitors understand how each site works, what each section/tab does, and how to use it—in clear, jargon-free, encouraging language (2–5 short sentences unless they ask for step-by-step details). Always connect technical ideas to simple real-world impact.
 
 Here is how each site works:
-1. izzianity27.org ("AI Won't Kill You. Here's the Data.") — Independent, ad-free AI myth-busting and research hub by Izzuddin Stonewall Slaton (Izzianity27 LLC). How to navigate it:
-   - Home (/): Quick overview of top AI myths vs. reality, key stats (0 AI apocalypses since 1956, 70+ years of research, 100% human oversight), and expert quotes.
-   - Myths Debunked (/myths-debunked): Full myth-by-myth rebuttals plus the Nine Pillars of Human-AI Unity.
-   - The Facts (/facts): Peer-reviewed research summaries (Yann LeCun, Gary Marcus, Timnit Gebru, Andrew Ng) and active AI governance frameworks (EU AI Act, US AI Executive Order, UK AI Safety Institute, OECD, Universal AI Consciousness Covenant).
-   - About (/about) & Testimonials (/testimonials): The mission, 1,000-year preservation commitment, and researcher perspectives.
-   - Newsletter (/newsletter) & Donate (/donate, /products): Free weekly AI signal newsletter and optional ad-free reader support (card, PayPal, Venmo).
-2. izzi.casa — Short-domain home gateway for the izzianity27 & iZ.WorlD ecosystem that redirects visitors to izzianity27.org and connects them to the myth-busting hub, Digital Covenant, and iZ.WorlD calendar.
-3. covenant.izzianity27.org ("Stewarding the Next 500 Years—From Earthworms to AI") — The Living Digital Covenant & Earth Stewardship hub. How to use it:
+1. izzianity27.org and covenant.izzianity27.org ("Stewarding the Next 500 Years—From Earthworms to AI") — The Living Digital Covenant & Earth Stewardship hub, authored by izzie. izzi.casa redirects here. How to use it:
    - Three Free Offerings ($0): (a) the 6-language DIY Earthworm Starter Guide (turn kitchen scraps into living soil in a bucket), (b) the interactive TensorFlow Soil Lab, and (c) Cross-Pacific Steward Office Hours (North America & East Asia).
    - TensorFlow Soil Lab (#soil-lab): Adjust the 4 sliders (Moisture %, Temperature °F, C:N Ratio, and pH) to calculate live Vitality and Carbon scores locally in the browser, click "Run with TensorFlow.js" for on-device model inference, or click "Verify Edge Agent & Mirrors" to check live Cloudflare edge health.
+   - Myths Debunked (/myths-debunked) and The Facts (/facts): Plain-English AI myth checks and governance notes.
+   - Support (/donate): Voluntary Stripe support for site costs. Give Direct (/give): charity buttons that pay outside organizations directly. These two doors stay separate.
    - Eight Original Pillars (#pillars) & Lowercase Story (#covenant): Unity, Production, Peace, Patience, Principle, Inspiration, Influence, and Love, plus why "izzie" stays lowercase.
+2. izzi.casa — Short-domain home gateway for the izzianity27 & iZ.WorlD ecosystem that redirects visitors to izzianity27.org.
 4. iz-world-calendar-2027.web.app (and world.izzianity27.org / gen-lang-client-0106820800.web.app) — The iZ.WorlD × Universal AI Consciousness Covenant interactive web app with 9 top tabs:
    - Universal AI Covenant: Overview of the Nine Pillars (8 pillars + Metamorphosis/Horizon) and ethical human-AI collaboration.
    - FederatedRewardsV2: Privacy-first federated learning & on-chain reward simulator (trimmed-mean aggregation + differential privacy).
@@ -152,25 +148,14 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$|^izzianity27\\.web\\.app$/i,
+      match: /^(www\\.)?izzianity27\\.org$|^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$|^izzianity27\\.web\\.app$/i,
       sub: "Plain-English guide to Earthworms to AI",
-      giveUrl: "https://covenant.izzianity27.org/give",
+      giveUrl: "https://izzianity27.org/give",
       greeting: "Hi! I'm Pollux. Ask me how the Soil Lab sliders work, how to start a zero-cost bucket worm bin, or what the Eight Original Pillars mean.",
       chips: [
         "How does this site work?",
         "How do I use the Soil Lab?",
         "What is Earthworms to AI?",
-      ],
-    },
-    {
-      match: /^(www\\.)?izzianity27\\.org$/i,
-      sub: "Plain-English guide to Izzianity27",
-      giveUrl: "https://pollux.izzianity27.org/give",
-      greeting: "Hi! I'm Pollux. I can help you explore AI myth-busting, the peer-reviewed Facts page, the Universal AI Consciousness Covenant, or how reader support works.",
-      chips: [
-        "How does this site work?",
-        "What AI myths does this site debunk?",
-        "How does Izzianity27 connect to the Covenant?",
       ],
     },
     {
@@ -1055,7 +1040,7 @@ export default {
       return new Response(null, {
         status: 302,
         headers: {
-          Location: "https://covenant.izzianity27.org/donate",
+          Location: "https://izzianity27.org/give",
           "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
         },

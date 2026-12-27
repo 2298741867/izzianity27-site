@@ -36,13 +36,40 @@ describe("static site files", () => {
   it("lists core covenant pages in the sitemap", () => {
     const sitemap = fs.readFileSync(path.join(SITE, "sitemap.xml"), "utf8");
     for (const loc of [
+      "https://izzianity27.org/",
+      "https://izzianity27.org/give",
+      "https://izzianity27.org/donate",
       "https://covenant.izzianity27.org/give",
-      "https://izzianity27.org/myths-debunked.html",
-      "https://izzianity27.org/donate.html",
-      "https://covenant.izzianity27.org/about.html",
+      "https://izzianity27.org/myths-debunked",
     ]) {
       assert.ok(sitemap.includes(loc), `missing sitemap loc ${loc}`);
     }
+  });
+
+  it("keeps voluntary Stripe support separate from charity giving", () => {
+    const donate = fs.readFileSync(path.join(SITE, "donate.html"), "utf8");
+    assert.doesNotMatch(donate, /GoDaddy Checkout/);
+    assert.match(donate, /https:\/\/buy\.stripe\.com\/4gM5kD5tZ2Nd1GK7kYeME0a/);
+    assert.match(donate, /https:\/\/buy\.stripe\.com\/00weVd6y35Zp3OS0WAeME06/);
+    assert.match(donate, /https:\/\/buy\.stripe\.com\/00waEX09FgE32KO9t6eME08/);
+    assert.match(donate, /https:\/\/buy\.stripe\.com\/cNieVdbSn9bB0CGcFieME09/);
+    assert.match(donate, /href="\.\/give\.html"/);
+
+    const give = fs.readFileSync(path.join(SITE, "give.html"), "utf8");
+    assert.match(give, /https:\/\/www\.stjude\.org\/donate\/donate-to-st-jude-now\.html/);
+    assert.match(give, /https:\/\/soberlivingamerica\.org\/donate\//);
+    assert.match(give, /https:\/\/ronaldmcdonaldhouse\.org\/donate/);
+    assert.match(give, /https:\/\/donate\.stripe\.com\/dRm8wP6y35Zpdps8p2eME0b/);
+  });
+
+  it("publishes canonical, Open Graph, and favicon tags on core pages", () => {
+    const home = fs.readFileSync(path.join(SITE, "index.html"), "utf8");
+    assert.match(home, /rel="canonical" href="https:\/\/izzianity27\.org\/"/);
+    assert.match(home, /property="og:image"/);
+    assert.match(home, /favicon\.svg/);
+    assert.ok(fs.existsSync(path.join(SITE, "favicon.svg")));
+    assert.ok(fs.existsSync(path.join(SITE, "og-image.png")));
+    assert.ok(fs.existsSync(path.join(SITE, "404.html")));
   });
 });
 

@@ -6,20 +6,39 @@
   <meta name="color-scheme" content="dark" />
   <title>izzianity27 — Stewarding the Next 500 Years</title>
   <meta name="description" content="izzianity27 is a non-profit authored by izzie: Stewarding the Next 500 Years—From Earthworms to AI. Free First Mirroring open-source covenant, 6-language DIY earthworm guides, and Cross-Pacific Steward Office Hours." />
-  <link rel="canonical" href="https://covenant.izzianity27.org/" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://izzianity27.org/" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="izzianity27" />
+  <meta property="og:title" content="izzianity27 — Stewarding the Next 500 Years" />
+  <meta property="og:description" content="Free earthworm guides, TensorFlow Soil Lab, and Cross-Pacific office hours from izzianity27, authored by izzie." />
+  <meta property="og:url" content="https://izzianity27.org/" />
+  <meta property="og:image" content="https://izzianity27.org/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="izzianity27 — Stewarding the Next 500 Years" />
+  <meta name="twitter:description" content="Free earthworm guides, TensorFlow Soil Lab, and Cross-Pacific office hours from izzianity27, authored by izzie." />
+  <meta name="twitter:image" content="https://izzianity27.org/og-image.png" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "NGO",
       "name": "izzianity27",
       "alternateName": "izzianity27 Non-Profit Living Digital Covenant",
-      "url": "https://covenant.izzianity27.org/",
+      "url": "https://izzianity27.org/",
       "sameAs": [
-        "https://izzianity27.org",
+        "https://covenant.izzianity27.org",
+        "https://izzi.casa",
+        "https://izzianity27.web.app",
+        "https://izzianity27.pages.dev",
         "https://world.izzianity27.org",
         "https://portal.izzianity27.org",
         "https://music.izzianity27.org",
         "https://pillars.izzianity27.org",
+        "https://iz-world-calendar-2027.web.app",
+        "https://tryagain-5d7c2.web.app",
+        "https://gen-lang-client-0106820800.web.app",
+        "https://2298741867.github.io/iZ-MuZic/",
         "https://github.com/2298741867",
         "https://github.com/2298741867/izzianity27-site"
       ],
@@ -43,7 +62,8 @@
           "@type": "OpeningHoursSpecification",
           "dayOfWeek": ["Tuesday", "Thursday"],
           "opens": "18:00",
-          "closes": "21:00"
+          "closes": "21:00",
+          "description": "Pacific Time (PT)"
         },
         {
           "@type": "OpeningHoursSpecification",
@@ -126,6 +146,23 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      left: 1rem;
+      top: 1rem;
+      z-index: 100;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #101812;
+      font-weight: 700;
+    }
+
     header, main, footer {
       max-width: var(--max-w);
       margin: 0 auto;
@@ -153,6 +190,13 @@
       gap: 1.25rem;
       font-size: 0.95rem;
       flex-wrap: wrap;
+    }
+
+    .nav-links a,
+    footer a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
     }
 
     .hero {
@@ -534,10 +578,11 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
 
   <header>
-    <nav>
-      <a class="brand" href="#">izzianity27</a>
+    <nav aria-label="Primary">
+      <a class="brand" href="./index.html">izzianity27</a>
       <div class="nav-links">
         <a href="#offerings">Free Offerings</a>
         <a href="#soil-lab">TensorFlow Soil Lab</a>
@@ -545,7 +590,7 @@
         <a href="./about.html">About</a>
         <a href="./newsletter.html">Dispatch</a>
         <a href="./donate.html">Support</a>
-        <a href="https://covenant.izzianity27.org/give" target="_blank" rel="noopener noreferrer">Give</a>
+        <a href="./give.html">Give</a>
         <a href="#join">Join</a>
       </div>
     </nav>
@@ -558,12 +603,13 @@
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="earthworm-starter-guide.md" download>Get the Free Earthworm Guide</a>
+        <a class="btn btn-secondary" href="./donate.html">Voluntary Support</a>
         <a class="btn btn-secondary" href="https://github.com/2298741867" target="_blank" rel="noopener">Join the First Mirroring</a>
       </div>
     </div>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section id="offerings">
       <h2>Three Free Ways to Participate</h2>
       <p class="section-sub">
@@ -730,6 +776,17 @@
       </p>
     </section>
 
+    <section id="support">
+      <h2>Keep the Free Work Online</h2>
+      <p class="section-sub">
+        Every guide, Soil Lab, and office hour stays free ($0). If you want to help izzie cover domains, hosting, and AI tokens, use the voluntary Stripe support page. Charity gifts stay on a separate Give Direct page and go straight to outside organizations.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="./donate.html">View voluntary support options</a>
+        <a class="btn btn-secondary" href="./give.html">Give Direct to charities</a>
+      </div>
+    </section>
+
     <section id="join" style="border-bottom:none;">
       <div class="signup-box">
         <h2>Step Into the Soil &amp; the Cloud</h2>
@@ -744,6 +801,13 @@
           <a class="btn btn-secondary" href="https://music.izzianity27.org" target="_blank" rel="noopener">iZ-MuZic Studio</a>
           <a class="btn btn-secondary" href="https://pillars.izzianity27.org" target="_blank" rel="noopener">Nine Pillars Mirror</a>
           <a class="btn btn-secondary" href="https://warz.izzianity27.org" target="_blank" rel="noopener">iZ://WarZ</a>
+          <a class="btn btn-secondary" href="https://izzi.casa" target="_blank" rel="noopener">izzi.casa</a>
+          <a class="btn btn-secondary" href="https://izzianity27.web.app" target="_blank" rel="noopener">Firebase mirror</a>
+          <a class="btn btn-secondary" href="https://izzianity27.pages.dev" target="_blank" rel="noopener">Cloudflare Pages mirror</a>
+          <a class="btn btn-secondary" href="https://iz-world-calendar-2027.web.app" target="_blank" rel="noopener">iZ.WorlD Calendar</a>
+          <a class="btn btn-secondary" href="https://tryagain-5d7c2.web.app" target="_blank" rel="noopener">Covenant Firebase app</a>
+          <a class="btn btn-secondary" href="https://gen-lang-client-0106820800.web.app" target="_blank" rel="noopener">iZ.WorlD Firebase app</a>
+          <a class="btn btn-secondary" href="https://2298741867.github.io/iZ-MuZic/" target="_blank" rel="noopener">iZ-MuZic GitHub Pages</a>
           <a class="btn btn-secondary" href="https://github.com/2298741867/izzianity27-site/issues/new" target="_blank" rel="noopener">Message izzie on GitHub</a>
         </div>
         <p class="vow-note">
@@ -762,7 +826,7 @@
       <a href="./about.html">About</a> &bull;
       <a href="./newsletter.html">Dispatch</a> &bull;
       <a href="./donate.html">Support</a> &bull;
-      <a href="https://covenant.izzianity27.org/give" target="_blank" rel="noopener noreferrer">Give Direct</a> &bull;
+      <a href="./give.html">Give Direct</a> &bull;
       <a href="./privacy.html">Privacy</a> &bull;
       <a href="./terms.html">Terms</a>
     </div>
