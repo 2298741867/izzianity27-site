@@ -368,8 +368,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
 
   <section class="support">
     <h2>💡 Keep the lights on</h2>
-    <p class="lede">This help page is free and always will be. If it helped you — or you just believe doors like this should stay open — you may <b>volunteer $1 to $5</b> to help izzie keep the lights on: domain, hosting, and the tokens that run these services.</p>
-    <p><a class="btn" href="${SUPPORT_LINK}" rel="noopener">Give $1 to $5 — keep the lights on</a></p>
+    <p class="lede">This help page is free and always will be. If it helped you — or you just believe doors like this should stay open — you may <b>choose a voluntary support amount</b> to help izzie keep the lights on: domain, hosting, and the tokens that run these services.</p>
+    <p><a class="btn" href="${SUPPORT_LINK}" rel="noopener">Choose an amount — keep the lights on</a></p>
     <p class="small">Please read this plainly: this is <b>voluntary site support to izzie personally</b>, not a charity donation, and it is not tax-deductible. It never buys help — help here is free either way. To give to charity, use the <a href="https://izzianity27.org/give">Give direct</a> page, where buttons pay St. Jude, Sober Living America, and Ronald McDonald House directly and the money never passes through izzie. Payments are handled securely by Stripe; a receipt confirms your support, and our webhook logs it so nothing is lost.</p>
   </section>
 
@@ -460,7 +460,7 @@ export default {
         service: "izzianity27-help",
         pipeline: "pipeline://TRU3 -&- PUR3",
         endpoints: ["/", "/health", "/api/status", "/api/utc/balance", "/api/help/nearby"],
-        support: { voluntary: true, rangeUsd: "1-5", link: SUPPORT_LINK, note: "Site support to izzie, not a charity donation." },
+        support: { voluntary: true, rangeUsd: "choose", link: SUPPORT_LINK, note: "Site support to izzie, not a charity donation." },
         timestamp: new Date().toISOString(),
       });
     }

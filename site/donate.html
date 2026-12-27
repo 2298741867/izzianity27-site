@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <title>Voluntary Support — izzianity27 ($0 Free Forever)</title>
-  <meta name="description" content="Support izzianity27 voluntarily ($1.27/mo, $5.27/mo, $10.27/mo, or $27.27 one-time). Every guide, TensorFlow Soil Lab, and Cross-Pacific Office Hour stays 100% free ($0) with zero paywalls." />
+  <meta name="description" content="Support izzianity27 voluntarily: choose any amount, or use $5.27/mo, $10.27/mo, or $27.27 one-time. Every guide, TensorFlow Soil Lab, and Cross-Pacific Office Hour stays 100% free ($0) with zero paywalls." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://izzianity27.org/donate" />
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="izzianity27" />
   <meta property="og:title" content="Voluntary Support — izzianity27" />
-  <meta property="og:description" content="Optional Stripe support for izzianity27: $1.27, $5.27, or $10.27 monthly, or $27.27 one-time. Guides stay free." />
+  <meta property="og:description" content="Optional Stripe support for izzianity27: choose any amount, or use $5.27/mo, $10.27/mo, or $27.27 one-time. Guides stay free." />
   <meta property="og:url" content="https://izzianity27.org/donate" />
   <meta property="og:image" content="https://izzianity27.org/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -57,12 +57,23 @@
       <p class="muted">Direct Stripe Payment Links — no account lock-in, cancel recurring tiers anytime.</p>
 
       <div class="grid" id="tier-grid">
-        <article class="card" data-tier="monthly127">
-          <span class="card-num">Recurring · Monthly</span>
-          <div class="stat-value">$1.27<span style="font-size:1rem;font-weight:600;"> / mo</span></div>
-          <h3>$1.27/Month Community Steward</h3>
-          <p class="muted">Steward the Next 500 Years for $1.27 a month—helps keep Pollux Live Talk and free translations running.</p>
-          <p class="source"><a class="btn btn-primary tier-link" href="https://buy.stripe.com/4gM5kD5tZ2Nd1GK7kYeME0a" target="_blank" rel="noopener noreferrer">Support $1.27 / month</a></p>
+        <!--
+          Restore the $1.27/month card after Stripe checkout quantity is corrected.
+          The old Payment Link currently defaults to quantity 28 ($35.56/month).
+          <article class="card" data-tier="monthly127">
+            <span class="card-num">Recurring · Monthly</span>
+            <div class="stat-value">$1.27<span style="font-size:1rem;font-weight:600;"> / mo</span></div>
+            <h3>$1.27/Month Community Steward</h3>
+            <p class="muted">Steward the Next 500 Years for $1.27 a month—helps keep Pollux Live Talk and free translations running.</p>
+            <p class="source"><a class="btn btn-primary tier-link" href="https://buy.stripe.com/4gM5kD5tZ2Nd1GK7kYeME0a" target="_blank" rel="noopener noreferrer">Support $1.27 / month</a></p>
+          </article>
+        -->
+        <article class="card" data-tier="flexible">
+          <span class="card-num">Voluntary · Choose the amount</span>
+          <div class="stat-value">Any amount</div>
+          <h3>Choose Your Own Support Amount</h3>
+          <p class="muted">Voluntary support for domains, hosting, and AI tokens. You choose the amount on Stripe. This is not a charitable donation.</p>
+          <p class="source"><a class="btn btn-primary tier-link" href="https://donate.stripe.com/dRm8wP6y35Zpdps8p2eME0b" target="_blank" rel="noopener noreferrer">Choose an amount</a></p>
         </article>
 
         <article class="card" data-tier="monthly527">
@@ -112,16 +123,18 @@
   </footer>
 
   <script>
-    // Replace empty strings with live https://buy.stripe.com/... Payment Links when ready.
+    // Restore monthly127 after Stripe checkout quantity is corrected:
+    // monthly127: "https://buy.stripe.com/4gM5kD5tZ2Nd1GK7kYeME0a",
     const STRIPE_LINKS = {
-      monthly127: "https://buy.stripe.com/4gM5kD5tZ2Nd1GK7kYeME0a",
+      flexible: "https://donate.stripe.com/dRm8wP6y35Zpdps8p2eME0b",
       monthly527: "https://buy.stripe.com/00weVd6y35Zp3OS0WAeME06",
       monthly1027: "https://buy.stripe.com/00waEX09FgE32KO9t6eME08",
       oneTime2727: "https://buy.stripe.com/cNieVdbSn9bB0CGcFieME09",
     };
 
     const LABELS = {
-      monthly127: "Support $1.27 / month",
+      flexible: "Choose an amount",
+      // monthly127: "Support $1.27 / month",
       monthly527: "Support $5.27 / month",
       monthly1027: "Support $10.27 / month",
       oneTime2727: "Support $27.27 (One-Time)",
@@ -132,7 +145,7 @@
       const link = card.querySelector(".tier-link");
       const url = STRIPE_LINKS[key];
       if (!link) continue;
-      if (url && /^https:\/\/buy\.stripe\.com\//i.test(url)) {
+      if (url && /^https:\/\/(buy|donate)\.stripe\.com\//i.test(url)) {
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";

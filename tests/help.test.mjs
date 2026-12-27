@@ -26,7 +26,10 @@ describe("Cloudflare Worker: izzianity27-help", () => {
     const html = await page.text();
     assert.match(html, /You are not alone/);
     assert.match(html, /authored by izzie|help izzie keep the lights on|support to izzie personally/);
+    assert.match(html, /https:\/\/donate\.stripe\.com\/dRm8wP6y35Zpdps8p2eME0b/);
+    assert.match(html, /Choose an amount/);
     assert.doesNotMatch(html, /Izzie/);
+    assert.doesNotMatch(html, /4gM5kD5tZ2Nd1GK7kYeME0a/);
 
     const health = await helpWorker.fetch(new Request("https://help.izzianity27.org/health"), {}, { waitUntil() {} });
     assert.equal(health.status, 200);

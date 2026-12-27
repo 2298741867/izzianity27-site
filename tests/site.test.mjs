@@ -56,11 +56,17 @@ describe("static site files", () => {
 
   it("keeps voluntary Stripe support separate from charity giving", () => {
     const donate = fs.readFileSync(path.join(SITE, "donate.html"), "utf8");
+    const donateVisible = donate.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\/.*$/gm, "");
     assert.doesNotMatch(donate, /GoDaddy Checkout/);
-    assert.match(donate, /https:\/\/buy\.stripe\.com\/4gM5kD5tZ2Nd1GK7kYeME0a/);
+    assert.doesNotMatch(donateVisible, /data-tier="monthly127"/);
+    assert.doesNotMatch(donateVisible, /Support \$1\.27 \/ month/);
+    assert.match(donate, /Restore the \$1\.27\/month card/);
+    assert.match(donate, /https:\/\/donate\.stripe\.com\/dRm8wP6y35Zpdps8p2eME0b/);
+    assert.match(donate, /Choose an amount/);
     assert.match(donate, /https:\/\/buy\.stripe\.com\/00weVd6y35Zp3OS0WAeME06/);
     assert.match(donate, /https:\/\/buy\.stripe\.com\/00waEX09FgE32KO9t6eME08/);
     assert.match(donate, /https:\/\/buy\.stripe\.com\/cNieVdbSn9bB0CGcFieME09/);
+    assert.match(donate, /monthly127: "https:\/\/buy\.stripe\.com\/4gM5kD5tZ2Nd1GK7kYeME0a"/);
     assert.match(donate, /href="\.\/give"/);
     assert.doesNotMatch(donate, /href="\.\/give\.html"/);
 
@@ -69,6 +75,8 @@ describe("static site files", () => {
     assert.match(give, /https:\/\/soberlivingamerica\.org\/donate\//);
     assert.match(give, /https:\/\/ronaldmcdonaldhouse\.org\/donate/);
     assert.match(give, /https:\/\/donate\.stripe\.com\/dRm8wP6y35Zpdps8p2eME0b/);
+    assert.match(give, /choose an amount/i);
+    assert.doesNotMatch(give, /4gM5kD5tZ2Nd1GK7kYeME0a/);
     assert.match(give, /rel="canonical" href="https:\/\/izzianity27\.org\/give"/);
     assert.match(give, /property="og:title"/);
   });
