@@ -12,7 +12,7 @@
 - **Primary Category:** `Non-profit organization`
 - **Additional Categories (add after creation):** `Environmental organization`, `Community organization`
 - **Service Areas:** United States, Canada, Mexico, China, Japan, Taiwan, South Korea *(start with your local metro + country if GBP limits initial creation to local/regional areas, then expand)*
-- **Website URL:** `https://covenant.izzianity27.org` *(has matching `NGO` JSON-LD, exact hours, and 6-language Earthworm guides — or `https://izzianity27.org`)*
+- **Website URL:** `https://izzianity27.org` *(canonical site with matching `NGO` JSON-LD, exact hours, and 6-language Earthworm guides; `https://covenant.izzianity27.org` is the same Pages site)*
 - **Business Description (694 / 750 chars):**
 
 ```text

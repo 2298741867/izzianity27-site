@@ -93,6 +93,13 @@ nav {
   flex-wrap: wrap;
 }
 
+.nav-links a,
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .nav-links a[aria-current="page"] {
   color: var(--earth);
   font-weight: 700;

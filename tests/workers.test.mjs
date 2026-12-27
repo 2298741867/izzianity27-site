@@ -114,6 +114,12 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     assert.doesNotMatch(js, /\(\^\|\\\.\)2298741867\\\.github\\\.io\$\|\^music\\\.izzianity27\\\.org\$/);
   });
 
+  it("redirects /give to the charity Give Direct page", async () => {
+    const res = await polluxWorker.fetch(new Request("https://pollux.izzianity27.org/give"), {});
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("Location"), "https://izzianity27.org/give");
+  });
+
   it("allows the local tunnel origin used by agent:serve", async () => {
     const allowed = await polluxWorker.fetch(
       new Request("https://pollux.izzianity27.org/api/chat", {

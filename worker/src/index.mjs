@@ -14,7 +14,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const MIRRORS = [
-  { name: "Primary Site (GoDaddy Airo)", url: "https://izzianity27.org/" },
+  { name: "Primary Site", url: "https://izzianity27.org/" },
   { name: "Covenant Domain", url: "https://covenant.izzianity27.org/" },
   { name: "Cloudflare Pages", url: "https://izzianity27.pages.dev/" },
   { name: "GitHub Pages", url: "https://2298741867.github.io/izzianity27-site/" },

@@ -1,11 +1,9 @@
 # izzianity27 — Cloudflare Terraform Stack
 # Provisions & manages:
-#   - GoDaddy Airo primary site DNS (DNS-only / grey-cloud to avoid Error 1034 on GoDaddy BYOIP):
-#       * izzianity27.org     A     160.153.0.186   (proxied = false)
-#       * www.izzianity27.org CNAME izzianity27.org (proxied = false)
-#   - Cloudflare Pages Earthworm / Digital Covenant site:
-#       * covenant.izzianity27.org CNAME izzianity27.pages.dev (proxied = true)
-#       * Pages custom domain: covenant.izzianity27.org
+#   - Primary site on Cloudflare Pages:
+#       * izzianity27.org, www.izzianity27.org, and covenant.izzianity27.org
+#         CNAME izzianity27.pages.dev (proxied = true)
+#       * Pages custom domains for those hostnames
 #   - Permanent named Cloudflare Tunnel (`izzianity27-agent-tunnel`):
 #       * agents.izzianity27.org -> http://localhost:8000 (multi-agent router/gateway)
 #   - 24/7 Cloudflare Workers Custom Domains:
@@ -60,12 +58,6 @@ variable "domain_name" {
   default     = "izzianity27.org"
 }
 
-variable "godaddy_airo_ip" {
-  description = "GoDaddy Airo BYOIP address for the primary site (must stay DNS-only / proxied = false)"
-  type        = string
-  default     = "160.153.0.186"
-}
-
 variable "covenant_subdomain" {
   description = "Subdomain serving the Cloudflare Pages Earthworm / Digital Covenant site"
   type        = string
@@ -107,27 +99,25 @@ variable "ecosystem_redirects" {
   }
 }
 
-# --- GoDaddy Airo primary site (DNS-only: proxied = false avoids Error 1034 on GoDaddy BYOIP) ---
+# --- Cloudflare Pages primary site on izzianity27.org, www, and covenant ---
 
 resource "cloudflare_record" "izzianity27_apex" {
   zone_id = var.cloudflare_zone_id
   name    = "@"
-  type    = "A"
-  content = var.godaddy_airo_ip
-  proxied = false
-  comment = "Managed by Terraform: GoDaddy Airo primary site (DNS-only)"
+  type    = "CNAME"
+  content = "${var.pages_project_name}.pages.dev"
+  proxied = true
+  comment = "Managed by Terraform: izzianity27 Cloudflare Pages primary site"
 }
 
 resource "cloudflare_record" "izzianity27_www" {
   zone_id = var.cloudflare_zone_id
   name    = "www"
   type    = "CNAME"
-  content = var.domain_name
-  proxied = false
-  comment = "Managed by Terraform: GoDaddy Airo www (DNS-only)"
+  content = "${var.pages_project_name}.pages.dev"
+  proxied = true
+  comment = "Managed by Terraform: izzianity27 Cloudflare Pages www"
 }
-
-# --- Cloudflare Pages Earthworm / Digital Covenant site on covenant.izzianity27.org ---
 
 resource "cloudflare_record" "izzianity27_covenant_dns" {
   zone_id = var.cloudflare_zone_id
@@ -136,6 +126,22 @@ resource "cloudflare_record" "izzianity27_covenant_dns" {
   content = "${var.pages_project_name}.pages.dev"
   proxied = true
   comment = "Managed by Terraform: izzianity27 Cloudflare Pages covenant site"
+}
+
+resource "cloudflare_pages_domain" "izzianity27_apex" {
+  account_id   = var.cloudflare_account_id
+  project_name = var.pages_project_name
+  domain       = var.domain_name
+
+  depends_on = [cloudflare_record.izzianity27_apex]
+}
+
+resource "cloudflare_pages_domain" "izzianity27_www" {
+  account_id   = var.cloudflare_account_id
+  project_name = var.pages_project_name
+  domain       = "www.${var.domain_name}"
+
+  depends_on = [cloudflare_record.izzianity27_www]
 }
 
 resource "cloudflare_pages_domain" "izzianity27_covenant" {
@@ -239,7 +245,7 @@ resource "cloudflare_ruleset" "ecosystem_redirects" {
 }
 
 output "primary_site_urls" {
-  description = "GoDaddy Airo primary site URLs (DNS-only)"
+  description = "Cloudflare Pages primary site URLs"
   value = [
     "https://${var.domain_name}",
     "https://www.${var.domain_name}",
