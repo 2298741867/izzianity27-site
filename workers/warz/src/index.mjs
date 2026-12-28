@@ -134,18 +134,26 @@ function validCoords(lat, lng, acc) {
   return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 &&
     !(lat === 0 && lng === 0) && (acc === undefined || (Number.isFinite(acc) && acc >= 0 && acc <= 500));
 }
-async function rateLimit(env, key, limit, windowMs) {
+async function rateLimitInfo(env, key, limit, windowMs) {
   const now = Date.now();
   const row = await env.DB.prepare("SELECT window_start,count FROM rate WHERE k=?").bind(key).first();
   if (!row || now - row.window_start > windowMs) {
     await env.DB.prepare("INSERT INTO rate(k,window_start,count) VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET window_start=?,count=1")
       .bind(key, now, now).run();
-    return true;
+    return { ok: true, retryAfter: 0 };
   }
-  if (row.count >= limit) return false;
+  if (row.count >= limit)
+    return { ok: false, retryAfter: Math.max(1, Math.ceil((row.window_start + windowMs - now) / 1000)) };
   await env.DB.prepare("UPDATE rate SET count=count+1 WHERE k=?").bind(key).run();
-  return true;
+  return { ok: true, retryAfter: 0 };
 }
+async function rateLimit(env, key, limit, windowMs) {
+  return (await rateLimitInfo(env, key, limit, windowMs)).ok;
+}
+const rateErr = retryAfter => json({
+  error: "Slow down a breath, twin — try again in a few seconds.",
+  retry_after_seconds: retryAfter || null,
+}, 429);
 async function auth(env, req) {
   const h = req.headers.get("authorization") || "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : "";
@@ -515,7 +523,8 @@ async function handleApi(env, req, url) {
   if (path === "/api/stripe-webhook" && req.method === "POST") return stripeWebhook(env, req);
 
   if (path === "/api/register" && req.method === "POST") {
-    if (!(await rateLimit(env, ipKey + ":reg", 10, 3600e3))) return err("rate limited", 429);
+    const regRate = await rateLimitInfo(env, ipKey + ":reg", 10, 3600e3);
+    if (!regRate.ok) return rateErr(regRate.retryAfter);
     const body = await req.json().catch(() => ({}));
     const callsign = String(body.callsign || "").trim().slice(0, 24);
     if (!/^[A-Za-z0-9 _.\-]{2,24}$/.test(callsign)) return err("callsign must be 2-24 letters/numbers");
@@ -532,7 +541,17 @@ async function handleApi(env, req, url) {
 
   const player = await auth(env, req);
   if (!player) return err("unauthorized — register first", 401);
-  if (!(await rateLimit(env, "p:" + player.id, 240, 3600e3))) return err("rate limited", 429);
+  // Tiered limits: the client polls people every 5s + enemies every 30s, so the
+  // old single 240/hour cap blocked legit play (incl. avatar retakes) within minutes.
+  const isAvatarSave = path === "/api/avatar" || path === "/api/avatar-photo";
+  const isSensitive = ["/api/fight/start", "/api/fight/action", "/api/enemies/fight",
+    "/api/claim", "/api/drop", "/api/spend", "/api/checkout-link", "/api/rival-cache"].includes(path);
+  let rate;
+  if (isAvatarSave) rate = await rateLimitInfo(env, "av:" + player.id, 120, 3600e3);
+  else if (isSensitive) rate = await rateLimitInfo(env, "sens:" + player.id, 600, 3600e3);
+  else if (req.method === "GET") rate = await rateLimitInfo(env, "read:" + player.id, 10000, 3600e3);
+  else rate = await rateLimitInfo(env, "write:" + player.id, 1200, 3600e3);
+  if (!rate.ok) return rateErr(rate.retryAfter);
 
   if (path === "/api/me" && req.method === "GET") {
     const st = await env.DB.prepare(
