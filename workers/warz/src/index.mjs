@@ -2219,23 +2219,34 @@ function loadImageEl(src){
 async function compositeAvatar(source,sw,sh,mirror){
  const S=512, cv=document.createElement('canvas'); cv.width=S; cv.height=S;
  const ctx=cv.getContext('2d');
+ if(!ctx)throw new Error('canvas unavailable');
+ if(!sw||!sh)throw new Error('picture not ready');
  const side=Math.min(sw,sh), sx=(sw-side)/2, sy=(sh-side)/2;
  if(mirror){ctx.save();ctx.translate(S,0);ctx.scale(-1,1);
   ctx.drawImage(source,sx,sy,side,side,0,0,S,S);ctx.restore();}
  else ctx.drawImage(source,sx,sy,side,side,0,0,S,S);
- const svg=overlaySVG(selCostume).replace('<svg ','<svg width="512" height="512" ');
- const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+ // Costume on top. Standalone SVG images MUST carry xmlns or Android
+ // Chrome refuses to load them (inline HTML SVG works without it) — that
+ // was the capture failure. If compositing still fails, keep the photo:
+ // capture never dead-ends, studio draws the costume over it instead.
+ let baked=true;
  try{
-  const img=await loadImageEl(url);
-  const ox=S*0.5, oy=S*0.4;
-  ctx.save();
-  ctx.translate(ox,oy);
-  ctx.translate(fitX/100*S,fitY/100*S);
-  ctx.scale(fitScale,fitScale);
-  ctx.translate(-ox,-oy);
-  ctx.drawImage(img,0,0,S,S);
-  ctx.restore();
- }finally{URL.revokeObjectURL(url);}
+  let svg=overlaySVG(selCostume);
+  svg=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" ');
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  try{
+   const img=await loadImageEl(url);
+   if(img.decode){try{await img.decode();}catch(e){}}
+   const ox=S*0.5, oy=S*0.4;
+   ctx.save();
+   ctx.translate(ox,oy);
+   ctx.translate(fitX/100*S,fitY/100*S);
+   ctx.scale(fitScale,fitScale);
+   ctx.translate(-ox,-oy);
+   ctx.drawImage(img,0,0,S,S);
+   ctx.restore();
+  }finally{URL.revokeObjectURL(url);}
+ }catch(e){baked=false;}
  let out=cv.toDataURL('image/jpeg',0.85);
  if(out.length>175000)out=cv.toDataURL('image/jpeg',0.68);
  if(out.length>175000){
@@ -2243,7 +2254,7 @@ async function compositeAvatar(source,sw,sh,mirror){
   small.getContext('2d').drawImage(cv,0,0,384,384);
   out=small.toDataURL('image/jpeg',0.72);
  }
- return out;
+ return {dataUrl:out,baked:baked};
 }
 async function savePhoto(dataUrl,baked){
  myPhoto=dataUrl; avatarKind='photo'; bakedCostume=baked||null; renderPicks();
@@ -2251,7 +2262,7 @@ async function savePhoto(dataUrl,baked){
   try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:dataUrl,baked_costume:bakedCostume})}); await applyPick();}
   catch(e){alert(e.message);}
  }
- $('cammsg').innerHTML='<small>✅ Avatar saved exactly as aligned — costume baked in. Only you see your selfie. Not right? Tap <b>Retake photo</b> and line it up again.</small>';
+ $('cammsg').innerHTML='<small>✅ Avatar saved'+(baked?' exactly as aligned — costume baked in':' — costume rides on top in the studio')+'. Only you see your selfie. Not right? Tap <b>Retake photo</b> and line it up again.</small>';
 }
 function showSavedInStage(dataUrl){
  stopCamera();
@@ -2266,10 +2277,12 @@ async function captureSelfie(){
  const v=$('vid');
  if(!v.videoWidth){alert('Camera is not ready yet — give it a second.');return;}
  try{
-  const dataUrl=await compositeAvatar(v,v.videoWidth,v.videoHeight,true);
-  await savePhoto(dataUrl,selCostume);
+  if(v.readyState<2){await new Promise(r=>{v.addEventListener('loadeddata',r,{once:true});setTimeout(r,1500);});}
+  const shot=await compositeAvatar(v,v.videoWidth,v.videoHeight,true);
+  const dataUrl=shot.dataUrl;
+  await savePhoto(dataUrl,shot.baked?selCostume:null);
   showSavedInStage(dataUrl);
- }catch(e){alert('That capture did not work — try again, or upload a selfie instead.');}
+ }catch(e){alert('That capture did not work ('+String(e&&e.message||e).slice(0,60)+') — try again, or upload a selfie instead.');}
 }
 function uploadSelfie(file){
  if(!file)return;
@@ -2290,11 +2303,12 @@ async function saveUploadSelfie(){
  if(!pendingUpload)return;
  try{
   const img=pendingUpload.img;
-  const dataUrl=await compositeAvatar(img,img.naturalWidth,img.naturalHeight,false);
-  await savePhoto(dataUrl,selCostume);
+  const shot=await compositeAvatar(img,img.naturalWidth,img.naturalHeight,false);
+  const dataUrl=shot.dataUrl;
+  await savePhoto(dataUrl,shot.baked?selCostume:null);
   URL.revokeObjectURL(pendingUpload.url); pendingUpload=null;
   showSavedInStage(dataUrl);
- }catch(e){alert('That photo could not be saved — try a JPG or PNG, or use the camera.');}
+ }catch(e){alert('That photo could not be saved ('+String(e&&e.message||e).slice(0,60)+') — try a JPG or PNG, or use the camera.');}
 }
 // Drag to move the costume, pinch to resize — touch and mouse.
 const arPointers=new Map(); let pinchStart=null;
