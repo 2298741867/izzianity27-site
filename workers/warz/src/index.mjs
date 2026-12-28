@@ -1266,6 +1266,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .eyeLine span{position:absolute;right:0;top:-19px;font-size:11px;font-weight:900;color:#ffd34d;text-shadow:0 1px 4px #000}
 #arHint{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;background:rgba(0,0,0,.62);color:#eafff1;border-radius:10px;padding:7px 9px;font-size:13.5px;line-height:1.35;pointer-events:none}
 #arStage.done .faceGuide,#arStage.done .eyeLine{display:none}
+#arStage.done{cursor:default;touch-action:auto}
+#arStage.done:active{cursor:default}
 .enemy-row{border:1px solid #5b2330;border-radius:13px;padding:11px;margin:8px 0;background:linear-gradient(160deg,#22101c,#120a14)}
 .enemy-row.inrange{border-color:var(--red);box-shadow:0 0 16px #ff3b4e33}
 .cache-row.tracked{border-color:var(--gold);box-shadow:0 0 16px #ffb30033}
@@ -1542,6 +1544,13 @@ function overlaySVG(id){
  }
 }
 let myPhoto=null, avatarKind='preset', fitScale=1, fitY=0, fitX=0, bakedCostume=null;
+// AR stage state: 'idle' | 'camera' | 'upload' | 'saved'. The costume
+// overlay is ONLY an alignment aid: it shows during live camera / upload
+// alignment, or as a clearly-labeled preview of a different costume than
+// the one baked into the saved photo. A saved photo is a static preview —
+// clicking/dragging it must never draw or move a second costume on top.
+let arMode='idle', arBusy=false;
+const arAligning=()=>arMode==='camera'||arMode==='upload';
 function avatarArtHTML(costumeId){
  const base=(avatarKind==='photo'&&myPhoto)
   ?'<img class="base" src="'+myPhoto+'" alt="Your selfie avatar">'
@@ -1552,8 +1561,14 @@ function avatarArtHTML(costumeId){
 }
 function renderArOverlay(){
  const o=$('arOverlay'); if(!o)return;
+ const previewOther=arMode==='saved'&&bakedCostume!==selCostume;
+ if(!arAligning()&&!previewOther){o.innerHTML='';o.style.display='none';
+  if(arMode==='saved')arHint('✅ Saved exactly like this. Tap Retake photo to do it again.');
+  return;}
+ o.style.display='';
  o.innerHTML=overlaySVG(selCostume);
  o.style.transform='translate('+fitX+'%,'+fitY+'%) scale('+fitScale+')';
+ if(previewOther)arHint('👀 Preview only — this costume is not baked into your saved photo. Tap Retake photo or Upload to align and save it.');
 }
 function renderStudio(){
  const box=$('studioBox'); if(!box)return;
@@ -1567,6 +1582,8 @@ function renderStudio(){
  $('fitScale').value=fitScale; $('fitY').value=fitY; $('fitX').value=fitX;
  $('fitScaleVal').textContent=Number(fitScale).toFixed(2)+'×'; $('fitYVal').textContent=fitY; $('fitXVal').textContent=fitX;
  renderArOverlay();
+ const fitLocked=arMode==='saved'&&bakedCostume===selCostume;
+ ['fitScale','fitY','fitX','saveFitBtn'].forEach(id=>{const el=$(id);if(el)el.disabled=fitLocked;});
  $('usePresetBtn').hidden=!(avatarKind==='photo');
  $('removePhotoBtn').hidden=!myPhoto;
 }
@@ -2048,18 +2065,22 @@ function stopCamera(){
  if(v)v.srcObject=null;
 }
 function arHint(text){const h=$('arHint'); if(h)h.textContent=text;}
-function showArStage(){
+function showArStage(mode){
+ arMode=mode||arMode;
  const stage=$('arStage'); stage.hidden=false; stage.classList.remove('done');
+ stage.setAttribute('aria-label','AR costume alignment preview. Drag to move the costume, pinch to resize.');
  $('closeArBtn').hidden=false; renderArOverlay();
  stage.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function closeAr(){
- stopCamera();
+ arMode='idle'; arPointers.clear(); pinchStart=null;
+ stopCamera(); renderArOverlay();
  $('arStage').hidden=true; $('captureBtn').hidden=true;
  $('saveUploadBtn').hidden=true; $('closeArBtn').hidden=true;
  $('camBtn').textContent='📷 Open camera';
 }
 async function camera(){
+ if(arBusy)return;
  const v=$('vid'), msg=$('cammsg');
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
   msg.innerHTML='<small>📷 This browser cannot open the camera here. No problem — tap <b>Upload a selfie instead</b> and line the costume up on your photo. Preset avatars above still work, free.</small>';
@@ -2072,14 +2093,24 @@ async function camera(){
   v.srcObject=stream; v.muted=true; v.setAttribute('playsinline','');
   $('arImg').hidden=true; v.hidden=false;
   await v.play();
-  showArStage();
+  showArStage('camera');
   arHint('Line your face up in the oval — eyes on the gold line. Drag the costume to move it, pinch to size it.');
   msg.innerHTML='<small>Camera on 📷 — your <b>'+esc(costumeById(selCostume).name)+'</b> costume is on your face live. Line up in the oval, drag or pinch to fit, then tap Capture. It saves exactly as you see it.</small>';
   $('captureBtn').hidden=false; $('saveUploadBtn').hidden=true;
   $('camBtn').textContent='📷 Restart camera';
  }catch(e){
-  stopCamera(); $('arStage').hidden=true; $('captureBtn').hidden=true; $('closeArBtn').hidden=true;
-  msg.innerHTML='<small>📷 Camera is off or blocked. No problem — tap <b>Upload a selfie instead</b> and line the costume up on your photo, or allow camera access in your browser settings and tap Open camera again. Preset avatars still work, free.</small>';
+  // Only an actual camera-open failure lands here. If a saved avatar is
+  // already on the stage (Retake that could not reopen), keep showing it
+  // static and say the saved avatar is safe — never replace a successful
+  // save with a camera-off warning.
+  stopCamera();
+  if(myPhoto&&avatarKind==='photo'){
+   showSavedInStage(myPhoto);
+   msg.innerHTML='<small>✅ Your saved avatar is safe. The camera could not reopen for a retake — tap <b>Upload a selfie instead</b>, or allow camera access in your browser settings and tap Retake photo again.</small>';
+  }else{
+   arMode='idle'; $('arStage').hidden=true; $('captureBtn').hidden=true; $('closeArBtn').hidden=true; renderArOverlay();
+   msg.innerHTML='<small>📷 Camera is off or blocked. No problem — tap <b>Upload a selfie instead</b> and line the costume up on your photo, or allow camera access in your browser settings and tap Open camera again. Preset avatars still work, free.</small>';
+  }
  }
 }
 document.querySelectorAll('[data-spend]').forEach(b=>b.addEventListener('click',()=>spend(b.dataset.spend)));
@@ -2265,17 +2296,24 @@ async function savePhoto(dataUrl,baked){
  $('cammsg').innerHTML='<small>✅ Avatar saved'+(baked?' exactly as aligned — costume baked in':' — costume rides on top in the studio')+'. Only you see your selfie. Not right? Tap <b>Retake photo</b> and line it up again.</small>';
 }
 function showSavedInStage(dataUrl){
+ arMode='saved'; arPointers.clear(); pinchStart=null;
  stopCamera();
  const stage=$('arStage'), img=$('arImg');
  $('vid').hidden=true; img.src=dataUrl; img.hidden=false;
  stage.hidden=false; stage.classList.add('done');
- arHint('✅ Saved exactly like this. Tap Retake photo to do it again.');
+ stage.setAttribute('aria-label','Your saved avatar. Tap Retake photo or Upload a selfie to change it.');
+ renderStudio(); // re-renders overlay through the gate: none when baked==equipped
+ arHint(bakedCostume===selCostume
+  ?'✅ Saved exactly like this. Tap Retake photo to do it again.'
+  :'✅ Saved. The costume on top is a preview only — Retake or Upload to bake it in.');
  $('captureBtn').hidden=true; $('saveUploadBtn').hidden=true; $('closeArBtn').hidden=false;
  $('camBtn').textContent='📷 Retake photo';
 }
 async function captureSelfie(){
+ if(arBusy||arMode!=='camera')return;
  const v=$('vid');
  if(!v.videoWidth){alert('Camera is not ready yet — give it a second.');return;}
+ arBusy=true; $('captureBtn').disabled=true; $('camBtn').disabled=true;
  try{
   if(v.readyState<2){await new Promise(r=>{v.addEventListener('loadeddata',r,{once:true});setTimeout(r,1500);});}
   const shot=await compositeAvatar(v,v.videoWidth,v.videoHeight,true);
@@ -2283,6 +2321,7 @@ async function captureSelfie(){
   await savePhoto(dataUrl,shot.baked?selCostume:null);
   showSavedInStage(dataUrl);
  }catch(e){alert('That capture did not work ('+String(e&&e.message||e).slice(0,60)+') — try again, or upload a selfie instead.');}
+ finally{arBusy=false; $('captureBtn').disabled=false; $('camBtn').disabled=false;}
 }
 function uploadSelfie(file){
  if(!file)return;
@@ -2291,7 +2330,7 @@ function uploadSelfie(file){
   pendingUpload={img:img,url:url};
   stopCamera(); $('vid').hidden=true;
   const stageImg=$('arImg'); stageImg.src=url; stageImg.hidden=false;
-  showArStage();
+  showArStage('upload');
   arHint('Line your face up in the oval — eyes on the gold line. Drag the costume to move it, pinch to size it, then tap Save this avatar.');
   $('cammsg').innerHTML='<small>Your <b>'+esc(costumeById(selCostume).name)+'</b> costume is on your photo. Drag it into place, pinch or use the sliders to size it, then tap <b>Save this avatar</b>. It saves exactly as you see it.</small>';
   $('captureBtn').hidden=true; $('saveUploadBtn').hidden=false;
@@ -2300,7 +2339,8 @@ function uploadSelfie(file){
  img.src=url;
 }
 async function saveUploadSelfie(){
- if(!pendingUpload)return;
+ if(arBusy||arMode!=='upload'||!pendingUpload)return;
+ arBusy=true; $('saveUploadBtn').disabled=true; $('camBtn').disabled=true;
  try{
   const img=pendingUpload.img;
   const shot=await compositeAvatar(img,img.naturalWidth,img.naturalHeight,false);
@@ -2309,6 +2349,7 @@ async function saveUploadSelfie(){
   URL.revokeObjectURL(pendingUpload.url); pendingUpload=null;
   showSavedInStage(dataUrl);
  }catch(e){alert('That photo could not be saved ('+String(e&&e.message||e).slice(0,60)+') — try a JPG or PNG, or use the camera.');}
+ finally{arBusy=false; $('saveUploadBtn').disabled=false; $('camBtn').disabled=false;}
 }
 // Drag to move the costume, pinch to resize — touch and mouse.
 const arPointers=new Map(); let pinchStart=null;
@@ -2318,6 +2359,7 @@ function clampFit(){
  fitScale=Math.max(0.5,Math.min(1.8,fitScale));
 }
 function arPointerDown(e){
+ if(!arAligning())return; // saved preview is static — no drag, no overlay
  const stage=$('arStage');
  try{stage.setPointerCapture(e.pointerId);}catch(err){}
  arPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2328,7 +2370,7 @@ function arPointerDown(e){
  e.preventDefault();
 }
 function arPointerMove(e){
- if(!arPointers.has(e.pointerId))return;
+ if(!arAligning()||!arPointers.has(e.pointerId))return;
  const prev=arPointers.get(e.pointerId);
  arPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  const rect=$('arStage').getBoundingClientRect();
@@ -2348,14 +2390,15 @@ function arPointerUp(e){
  if(arPointers.size<2)pinchStart=null;
 }
 // ---- Wire studio + mode + bottom bar ----
-$('fitScale').addEventListener('input',e=>{fitScale=Number(e.target.value);renderStudio();});
-$('fitY').addEventListener('input',e=>{fitY=Number(e.target.value);renderStudio();});
-$('fitX').addEventListener('input',e=>{fitX=Number(e.target.value);renderStudio();});
+$('fitScale').addEventListener('input',e=>{if(arMode==='saved'&&bakedCostume===selCostume)return;fitScale=Number(e.target.value);renderStudio();});
+$('fitY').addEventListener('input',e=>{if(arMode==='saved'&&bakedCostume===selCostume)return;fitY=Number(e.target.value);renderStudio();});
+$('fitX').addEventListener('input',e=>{if(arMode==='saved'&&bakedCostume===selCostume)return;fitX=Number(e.target.value);renderStudio();});
 $('saveFitBtn').addEventListener('click',async()=>{await applyPick();renderPicks();
  $('cammsg').innerHTML='<small>✅ Costume fit saved.</small>';});
 $('usePresetBtn').addEventListener('click',async()=>{avatarKind='preset';renderPicks();await applyPick();});
 $('removePhotoBtn').addEventListener('click',async()=>{
  myPhoto=null; avatarKind='preset'; bakedCostume=null;
+ if(arMode==='saved'){arMode='idle';$('arStage').hidden=true;$('closeArBtn').hidden=true;$('camBtn').textContent='📷 Open camera';}
  if(token){try{await api('/api/avatar-photo',{method:'DELETE'});}catch(e){}}
  renderPicks(); $('cammsg').innerHTML='<small>Selfie removed. Preset avatar is on.</small>';});
 $('captureBtn').addEventListener('click',captureSelfie);
