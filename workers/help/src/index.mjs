@@ -238,7 +238,10 @@ async function apiHelpNearby(request, url, ctx) {
             phone: t.phone || t["contact:phone"] || null,
             website: safeHttpUrl(t.website || t["contact:website"] || ""),
             openingHours: t.opening_hours || null,
+            lat: pLat,
+            lon: pLon,
             distanceKm: Math.round(haversineKm(lat, lon, pLat, pLon) * 10) / 10,
+            distanceMi: Math.round(haversineKm(lat, lon, pLat, pLon) * 0.621371 * 10) / 10,
             directions: `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${rLat}%2C${rLon}%3B${pLat}%2C${pLon}`,
           };
         })
@@ -252,6 +255,7 @@ async function apiHelpNearby(request, url, ctx) {
   const payload = {
     ok: true,
     label,
+    center: { lat: rLat, lon: rLon },
     count: places.length,
     places,
     fallbacks: FALLBACKS,
@@ -272,6 +276,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Help — izzianity27</title>
 <meta name="description" content="Find food, shelter, crisis help, jobs and free internet near you. Plain words, open doors, no account needed.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{--bg:#07090f;--card:#10141f;--card2:#151b2a;--line:#232c42;--text:#eef1f8;--muted:#a7b0c4;--gold:#f2c14e;--green:#3ddc97;--blue:#5aa9ff;--rose:#ff7a90}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -311,7 +316,10 @@ a.light:hover,a.light:focus-visible{border-color:var(--gold);background:#121a2e;
 .small{font-size:13px;color:var(--muted)}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
 .result{margin-top:14px}.err{color:var(--rose)}
-@media(max-width:560px){section{padding:18px}.delta{font-size:52px}}
+#map{display:none;height:340px;border-radius:16px;border:1px solid var(--line);margin-top:16px;z-index:0}
+#map .leaflet-popup-content{font-size:14px;line-height:1.45}
+.mapnote{color:var(--muted);font-size:13px;margin-top:8px}
+@media(max-width:560px){section{padding:18px}.delta{font-size:52px}#map{height:300px}}
 </style>
 </head>
 <body>
@@ -336,6 +344,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
       <input id="place" type="text" placeholder="City, state or ZIP — like Americus, GA" autocomplete="off">
       <button id="search" class="secondary" type="button">Search</button>
     </div>
+    <div id="map" role="application" aria-label="Map of help near you"></div>
     <div id="nearbyResult" class="result" aria-live="polite"></div>
   </section>
 
@@ -380,18 +389,47 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
     <p>Copyright 2026 izzuddin Stonewall Slaton · Pipeline: TRUE &amp;&amp; PURE · ∆8π²⁷</p>
   </footer>
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 const $=(id)=>document.getElementById(id);
 const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const miles=(p)=>{const mi=(typeof p.distanceMi==="number")?p.distanceMi:(p.distanceKm||0)*0.621371;return (mi<10?mi.toFixed(1):String(Math.round(mi)))+" mi away";};
+let helpMap=null,helpLayer=null;
+function showMap(data){
+  const el=$("map");
+  try{
+    if(typeof L==="undefined"||!data.center||!data.places||!data.places.length){el.style.display="none";return;}
+    el.style.display="block";
+    if(!helpMap){
+      helpMap=L.map("map",{scrollWheelZoom:false});
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(helpMap);
+      helpLayer=L.layerGroup().addTo(helpMap);
+    }
+    helpLayer.clearLayers();
+    const pts=[[data.center.lat,data.center.lon]];
+    L.circleMarker([data.center.lat,data.center.lon],{radius:9,color:"#1a1200",weight:2,fillColor:"#f2c14e",fillOpacity:1})
+      .bindPopup("<b>You are here</b><br>Approximate area only — your exact location is never stored.").addTo(helpLayer);
+    data.places.forEach((p)=>{
+      if(typeof p.lat!=="number"||typeof p.lon!=="number")return;
+      pts.push([p.lat,p.lon]);
+      L.marker([p.lat,p.lon]).bindPopup("<b>"+esc(p.name)+"</b><br>"+esc(p.kind)+" · "+esc(miles(p))
+        +(p.address?"<br>"+esc(p.address):"")
+        +"<br><a href='"+esc(p.directions)+"' rel='noopener'>Walking directions</a>").addTo(helpLayer);
+    });
+    helpMap.fitBounds(pts,{padding:[36,36],maxZoom:15});
+    setTimeout(()=>helpMap.invalidateSize(),60);
+  }catch(e){el.style.display="none";}
+}
 async function nearby(params){
   const box=$("nearbyResult");box.innerHTML="<p class='meta'>Searching nearby doors…</p>";
   try{
     const res=await fetch("/api/help/nearby?"+params);const data=await res.json();
-    if(!data.ok){box.innerHTML="<p class='err'>"+esc(data.error||"Something went wrong.")+"</p>"+fallbacks(data.fallbacks);return;}
+    if(!data.ok){$("map").style.display="none";box.innerHTML="<p class='err'>"+esc(data.error||"Something went wrong.")+"</p>"+fallbacks(data.fallbacks);return;}
+    showMap(data);
     let html=data.label?"<p class='meta'>Near "+esc(data.label)+"</p>":"";
     if(!data.places.length){html+="<p>"+esc(data.note)+"</p>"+fallbacks(data.fallbacks);}
     else{
-      html+=data.places.map((p)=>"<div class='place'><span class='kind'>"+esc(p.kind)+"</span><br><b>"+esc(p.name)+"</b> <span class='meta'>· "+esc(p.distanceKm)+" km away</span>"
+      html+=data.places.map((p)=>"<div class='place'><span class='kind'>"+esc(p.kind)+"</span><br><b>"+esc(p.name)+"</b> <span class='meta'>· "+esc(miles(p))+"</span>"
         +(p.address?"<div class='meta'>"+esc(p.address)+"</div>":"")
         +(p.openingHours?"<div class='meta'>Hours: "+esc(p.openingHours)+"</div>":"")
         +"<div class='meta'>"+(p.phone?"<a href='tel:"+esc(p.phone.replace(/[^+0-9]/g,""))+"'>"+esc(p.phone)+"</a> · ":"")
@@ -400,7 +438,7 @@ async function nearby(params){
       html+="<p class='small'>"+esc(data.note)+" "+esc(data.attribution)+".</p>";
     }
     box.innerHTML=html;
-  }catch(e){box.innerHTML="<p class='err'>Search could not reach the map. Call 2-1-1 — a person will help.</p>";}
+  }catch(e){$("map").style.display="none";box.innerHTML="<p class='err'>Search could not reach the map. Call 2-1-1 — a person will help.</p>";}
 }
 function fallbacks(list){
   if(!list||!list.length)return "";
