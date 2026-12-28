@@ -98,6 +98,8 @@ async function ensureSchema(env) {
     ["players", "avatar_kind", "ALTER TABLE players ADD COLUMN avatar_kind TEXT NOT NULL DEFAULT 'preset'"],
     ["players", "overlay_scale", "ALTER TABLE players ADD COLUMN overlay_scale REAL NOT NULL DEFAULT 1"],
     ["players", "overlay_y", "ALTER TABLE players ADD COLUMN overlay_y REAL NOT NULL DEFAULT 0"],
+    ["players", "overlay_x", "ALTER TABLE players ADD COLUMN overlay_x REAL NOT NULL DEFAULT 0"],
+    ["players", "photo_baked_costume", "ALTER TABLE players ADD COLUMN photo_baked_costume TEXT"],
   ];
   for (const [table, column, sql] of migrations) {
     const info = await env.DB.prepare("PRAGMA table_info(" + table + ")").all();
@@ -169,7 +171,9 @@ function publicPlayer(p, owned) {
     attack_power: boostPower, owned_costumes: owned,
     avatar_kind: p.avatar_kind || "preset", has_photo: !!p.photo,
     overlay_scale: Math.max(0.5, Math.min(1.8, Number(p.overlay_scale ?? 1))),
-    overlay_y: Math.max(-30, Math.min(30, Number(p.overlay_y ?? 0))) };
+    overlay_y: Math.max(-30, Math.min(30, Number(p.overlay_y ?? 0))),
+    overlay_x: Math.max(-40, Math.min(40, Number(p.overlay_x ?? 0))),
+    photo_baked_costume: p.photo_baked_costume || null };
 }
 const SPEND_PRICES = { heal25: HEAL25_COST, heal_full: FULL_HEAL_COST, boost: BOOST_COST };
 
@@ -1081,9 +1085,11 @@ async function handleApi(env, req, url) {
       ? Math.max(0.5, Math.min(1.8, Number(body.overlay_scale))) : Number(player.overlay_scale ?? 1);
     const oy = Number.isFinite(Number(body.overlay_y))
       ? Math.max(-30, Math.min(30, Number(body.overlay_y))) : Number(player.overlay_y ?? 0);
-    await env.DB.prepare("UPDATE players SET avatar=?, costume=?, avatar_kind=?, overlay_scale=?, overlay_y=? WHERE id=?")
-      .bind(avatar, costume, kind, scale, oy, player.id).run();
-    return json({ avatar, costume, kind, overlay_scale: scale, overlay_y: oy });
+    const ox = Number.isFinite(Number(body.overlay_x))
+      ? Math.max(-40, Math.min(40, Number(body.overlay_x))) : Number(player.overlay_x ?? 0);
+    await env.DB.prepare("UPDATE players SET avatar=?, costume=?, avatar_kind=?, overlay_scale=?, overlay_y=?, overlay_x=? WHERE id=?")
+      .bind(avatar, costume, kind, scale, oy, ox, player.id).run();
+    return json({ avatar, costume, kind, overlay_scale: scale, overlay_y: oy, overlay_x: ox });
   }
 
   if (path === "/api/avatar-photo" && req.method === "POST") {
@@ -1092,11 +1098,14 @@ async function handleApi(env, req, url) {
     if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))
       return err("That photo could not be read — try a JPG or PNG selfie.");
     if (photo.length > 180000) return err("That photo is too big — the game shrinks selfies automatically, try again.");
-    await env.DB.prepare("UPDATE players SET photo=?, avatar_kind='photo' WHERE id=?").bind(photo, player.id).run();
-    return json({ ok: true, has_photo: true });
+    const baked = [...FREE_COSTUMES, ...PREMIUM_COSTUMES].includes(body.baked_costume)
+      ? body.baked_costume : null;
+    await env.DB.prepare("UPDATE players SET photo=?, avatar_kind='photo', photo_baked_costume=? WHERE id=?")
+      .bind(photo, baked, player.id).run();
+    return json({ ok: true, has_photo: true, photo_baked_costume: baked });
   }
   if (path === "/api/avatar-photo" && req.method === "DELETE") {
-    await env.DB.prepare("UPDATE players SET photo=NULL, avatar_kind='preset' WHERE id=?").bind(player.id).run();
+    await env.DB.prepare("UPDATE players SET photo=NULL, avatar_kind='preset', photo_baked_costume=NULL WHERE id=?").bind(player.id).run();
     return json({ ok: true, has_photo: false });
   }
 
@@ -1246,6 +1255,17 @@ video{width:100%;border-radius:14px}.row{display:flex;flex-wrap:wrap;align-items
 .pick .art svg{width:100%;height:100%;display:block}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;background:#1d2f4f;padding:0;margin:8px 0;flex:none}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--grn);border:3px solid #04140a;box-shadow:0 2px 10px #000}
+#arStage{position:relative;width:min(100%,420px);aspect-ratio:1;margin:12px auto;border-radius:18px;overflow:hidden;border:2px solid var(--grn);background:#000;touch-action:none;cursor:grab;box-shadow:0 10px 28px #000a}
+#arStage:active{cursor:grabbing}
+#arStage video,#arStage img.arBase{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+#arStage video{transform:scaleX(-1)}
+#arOverlay{position:absolute;inset:0;pointer-events:none;transform-origin:50% 40%}
+#arOverlay svg{width:100%;height:100%;display:block}
+.faceGuide{position:absolute;left:50%;top:44%;width:38%;height:46%;transform:translate(-50%,-50%);border:3px dashed rgba(57,255,136,.95);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.16)}
+.eyeLine{position:absolute;left:16%;right:16%;top:45%;border-top:2px dashed rgba(255,211,77,.9);pointer-events:none}
+.eyeLine span{position:absolute;right:0;top:-19px;font-size:11px;font-weight:900;color:#ffd34d;text-shadow:0 1px 4px #000}
+#arHint{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;background:rgba(0,0,0,.62);color:#eafff1;border-radius:10px;padding:7px 9px;font-size:13.5px;line-height:1.35;pointer-events:none}
+#arStage.done .faceGuide,#arStage.done .eyeLine{display:none}
 .enemy-row{border:1px solid #5b2330;border-radius:13px;padding:11px;margin:8px 0;background:linear-gradient(160deg,#22101c,#120a14)}
 .enemy-row.inrange{border-color:var(--red);box-shadow:0 0 16px #ff3b4e33}
 .cache-row.tracked{border-color:var(--gold);box-shadow:0 0 16px #ffb30033}
@@ -1280,6 +1300,8 @@ body{padding-bottom:132px}
     <input type="range" id="fitScale" min="0.5" max="1.8" step="0.01" value="1"></label>
    <label><small>Costume height <b id="fitYVal">0</b></small>
     <input type="range" id="fitY" min="-30" max="30" step="1" value="0"></label>
+   <label><small>Costume left / right <b id="fitXVal">0</b></small>
+    <input type="range" id="fitX" min="-40" max="40" step="1" value="0"></label>
    <div class="row">
     <button type="button" id="saveFitBtn">Save costume fit</button>
     <button class="alt" type="button" id="usePresetBtn" hidden>Use preset avatar</button>
@@ -1290,15 +1312,26 @@ body{padding-bottom:132px}
  <h4>Choose your avatar — all FREE</h4>
  <div class="grid" id="avatars"></div>
  <h4>Make your own — camera AR avatar</h4>
- <p><small>Open the camera and your costume rides on your face live. Capture to make it your avatar.
+ <p><small>Open the camera and your costume shows on your face live, before you take the picture.
+ <b>Line your face up in the oval, eyes on the gold line.</b> Drag the costume to move it,
+ pinch or use the sliders above to size it. Capture saves it exactly as you see it.
  Your selfie stays in your own game profile — other players never see it. Retake or remove it any time.</small></p>
  <div class="row">
   <button type="button" id="camBtn">📷 Open camera</button>
   <button type="button" id="captureBtn" hidden>📸 Capture my AR avatar</button>
+  <button type="button" id="saveUploadBtn" hidden>✅ Save this avatar</button>
   <button class="alt" type="button" id="uploadBtn">Upload a selfie instead</button>
+  <button class="alt" type="button" id="closeArBtn" hidden>Close</button>
   <input type="file" id="selfieFile" accept="image/*" hidden>
  </div>
- <div style="position:relative"><video id="vid" autoplay muted playsinline hidden></video></div>
+ <div id="arStage" hidden aria-label="AR costume alignment preview. Drag to move the costume, pinch to resize.">
+  <video id="vid" autoplay muted playsinline hidden></video>
+  <img id="arImg" class="arBase" alt="Your selfie with costume overlay" hidden>
+  <div id="arOverlay"></div>
+  <div class="faceGuide"></div>
+  <div class="eyeLine"><span>eyes</span></div>
+  <div id="arHint">Line your face up in the oval — eyes on the gold line. Drag the costume to move it, pinch to size it.</div>
+ </div>
  <div id="cammsg"><small></small></div>
 </div>
 
@@ -1508,22 +1541,32 @@ function overlaySVG(id){
   default: return o('<path d="M52 148 L148 196" stroke="#2e7d4f" stroke-width="10" stroke-opacity="0.85"/><path d="M148 148 L52 196" stroke="#1d5233" stroke-width="10" stroke-opacity="0.85"/><rect x="90" y="162" width="20" height="14" rx="2" fill="#39ff88"/><path d="M100 165 L105 173 L95 173 Z" fill="#04140a"/>');
  }
 }
-let myPhoto=null, avatarKind='preset', fitScale=1, fitY=0;
+let myPhoto=null, avatarKind='preset', fitScale=1, fitY=0, fitX=0, bakedCostume=null;
 function avatarArtHTML(costumeId){
  const base=(avatarKind==='photo'&&myPhoto)
   ?'<img class="base" src="'+myPhoto+'" alt="Your selfie avatar">'
   :'<div class="base">'+presetSVG(avatarById(selAvatar))+'</div>';
- return base+'<div class="overlay" style="transform:translateY('+fitY+'%) scale('+fitScale+')">'+overlaySVG(costumeId||selCostume)+'</div>';
+ const cid=costumeId||selCostume;
+ if(avatarKind==='photo'&&myPhoto&&bakedCostume===cid)return base;
+ return base+'<div class="overlay" style="transform:translate('+fitX+'%,'+fitY+'%) scale('+fitScale+')">'+overlaySVG(cid)+'</div>';
+}
+function renderArOverlay(){
+ const o=$('arOverlay'); if(!o)return;
+ o.innerHTML=overlaySVG(selCostume);
+ o.style.transform='translate('+fitX+'%,'+fitY+'%) scale('+fitScale+')';
 }
 function renderStudio(){
  const box=$('studioBox'); if(!box)return;
  box.innerHTML=avatarArtHTML(selCostume);
  $('studioName').innerHTML=(me?esc(me.callsign)+' · ':'')+esc(costumeById(selCostume).name);
  $('studioNote').textContent=avatarKind==='photo'&&myPhoto
-  ?'Your own face, AR-style, costume riding on top. Only you see your selfie.'
+  ?(bakedCostume===selCostume
+    ?'Your costume is baked into your photo exactly as you aligned it. Retake any time to re-align. Only you see your selfie.'
+    :'Your own face, AR-style, costume riding on top. Only you see your selfie.')
   :'Preset operative. Or put your own face in the game with the camera — free.';
- $('fitScale').value=fitScale; $('fitY').value=fitY;
- $('fitScaleVal').textContent=Number(fitScale).toFixed(2)+'×'; $('fitYVal').textContent=fitY;
+ $('fitScale').value=fitScale; $('fitY').value=fitY; $('fitX').value=fitX;
+ $('fitScaleVal').textContent=Number(fitScale).toFixed(2)+'×'; $('fitYVal').textContent=fitY; $('fitXVal').textContent=fitX;
+ renderArOverlay();
  $('usePresetBtn').hidden=!(avatarKind==='photo');
  $('removePhotoBtn').hidden=!myPhoto;
 }
@@ -1680,7 +1723,7 @@ async function api(path,opts){
  const r=await fetch(path,Object.assign({},opts,{headers:Object.assign({'content-type':'application/json'},token?{authorization:'Bearer '+token}:{})}));
  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||r.status); return d;
 }
-async function applyPick(){if(!token)return; try{await api('/api/avatar',{method:'POST',body:JSON.stringify({avatar:selAvatar,costume:selCostume,kind:avatarKind,overlay_scale:fitScale,overlay_y:fitY})});}catch(e){alert(e.message)}}
+async function applyPick(){if(!token)return; try{await api('/api/avatar',{method:'POST',body:JSON.stringify({avatar:selAvatar,costume:selCostume,kind:avatarKind,overlay_scale:fitScale,overlay_y:fitY,overlay_x:fitX})});}catch(e){alert(e.message)}}
 async function pickAvatar(a){selAvatar=a;avatarKind='preset';localStorage.setItem('warz_avatar',a);renderPicks();await applyPick();if(me)loadMe();}
 async function pickCostume(c){selCostume=c;localStorage.setItem('warz_costume',c);renderPicks();await applyPick();if(me)loadMe();}
 async function register(){
@@ -1689,7 +1732,7 @@ async function register(){
  try{
   const d=await api('/api/register',{method:'POST',body:JSON.stringify({callsign:cs})});
   token=d.token;localStorage.setItem('warz_token',token);
-  if(myPhoto&&avatarKind==='photo'){try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:myPhoto})});}catch(e){}}
+  if(myPhoto&&avatarKind==='photo'){try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:myPhoto,baked_costume:bakedCostume})});}catch(e){}}
   await applyPick();await loadMe();
   $('mapCard').scrollIntoView({behavior:'smooth'});
   locate();
@@ -1739,7 +1782,7 @@ async function loadMe(){
  if(d.stats)me.stats=d.stats;
  if(d.photo)myPhoto=d.photo;
  avatarKind=me.avatar_kind||(myPhoto?'photo':'preset');
- fitScale=me.overlay_scale==null?1:me.overlay_scale; fitY=me.overlay_y==null?0:me.overlay_y;
+ fitScale=me.overlay_scale==null?1:me.overlay_scale; fitY=me.overlay_y==null?0:me.overlay_y; fitX=me.overlay_x==null?0:me.overlay_x; bakedCostume=me.photo_baked_costume||null;
  $('join').hidden=true;$('hud').hidden=false;
  selAvatar=me.avatar; selCostume=me.costume;
  renderMeLine(); renderStats(); renderQuests();
@@ -1999,19 +2042,44 @@ function startPeoplePolling(){
  peopleTimer=setInterval(()=>{refreshPeople(); if(openChat)loadMessages(false);},5000);
 }
 
+function stopCamera(){
+ const v=$('vid'), stream=v&&v.srcObject;
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(v)v.srcObject=null;
+}
+function arHint(text){const h=$('arHint'); if(h)h.textContent=text;}
+function showArStage(){
+ const stage=$('arStage'); stage.hidden=false; stage.classList.remove('done');
+ $('closeArBtn').hidden=false; renderArOverlay();
+ stage.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function closeAr(){
+ stopCamera();
+ $('arStage').hidden=true; $('captureBtn').hidden=true;
+ $('saveUploadBtn').hidden=true; $('closeArBtn').hidden=true;
+ $('camBtn').textContent='📷 Open camera';
+}
 async function camera(){
  const v=$('vid'), msg=$('cammsg');
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.innerHTML='<small>Camera not supported in this browser — preset avatars above still work, free.</small>';return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  msg.innerHTML='<small>📷 This browser cannot open the camera here. No problem — tap <b>Upload a selfie instead</b> and line the costume up on your photo. Preset avatars above still work, free.</small>';
+  return;
+ }
  try{
   msg.innerHTML='<small>Starting camera… allow camera access if asked.</small>';
+  stopCamera();
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-  v.srcObject=stream; v.muted=true; v.setAttribute('playsinline',''); v.hidden=false;
+  v.srcObject=stream; v.muted=true; v.setAttribute('playsinline','');
+  $('arImg').hidden=true; v.hidden=false;
   await v.play();
-  msg.innerHTML='<small>Camera on 📷 — line your face up, then tap Capture. Your costume rides on top in the studio.</small>';
-  $('captureBtn').hidden=false;
+  showArStage();
+  arHint('Line your face up in the oval — eyes on the gold line. Drag the costume to move it, pinch to size it.');
+  msg.innerHTML='<small>Camera on 📷 — your <b>'+esc(costumeById(selCostume).name)+'</b> costume is on your face live. Line up in the oval, drag or pinch to fit, then tap Capture. It saves exactly as you see it.</small>';
+  $('captureBtn').hidden=false; $('saveUploadBtn').hidden=true;
+  $('camBtn').textContent='📷 Restart camera';
  }catch(e){
-  v.hidden=true;
-  msg.innerHTML='<small>Camera unavailable or permission denied ('+(e&&e.name?e.name:'error')+'). Check browser site settings / camera permission, then tap again — preset avatars still work, free.</small>';
+  stopCamera(); $('arStage').hidden=true; $('captureBtn').hidden=true; $('closeArBtn').hidden=true;
+  msg.innerHTML='<small>📷 Camera is off or blocked. No problem — tap <b>Upload a selfie instead</b> and line the costume up on your photo, or allow camera access in your browser settings and tap Open camera again. Preset avatars still work, free.</small>';
  }
 }
 document.querySelectorAll('[data-spend]').forEach(b=>b.addEventListener('click',()=>spend(b.dataset.spend)));
@@ -2138,51 +2206,151 @@ document.addEventListener('click',e=>{
  const b=e.target.closest?e.target.closest('[data-enemy-fight]'):null;
  if(b&&b.closest('.leaflet-popup'))fightEnemy(b.dataset.enemyFight);
 });
-// ---- Selfie capture / upload ----
-function shrinkToDataURL(source,w,h){
- const scale=Math.min(1,512/Math.max(w,h));
- const cv=document.createElement('canvas');
- cv.width=Math.round(w*scale); cv.height=Math.round(h*scale);
- cv.getContext('2d').drawImage(source,0,0,cv.width,cv.height);
- return cv.toDataURL('image/jpeg',0.82);
+// ---- Selfie capture / upload: AR overlay, composited exactly as aligned ----
+let pendingUpload=null;
+function loadImageEl(src){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>resolve(img); img.onerror=reject; img.src=src;
+ });
 }
-async function savePhoto(dataUrl){
- myPhoto=dataUrl; avatarKind='photo'; renderPicks();
+// Draws the square crop the player sees, then the costume with the exact
+// same move/size transform as the live overlay (origin 50% / 40%).
+async function compositeAvatar(source,sw,sh,mirror){
+ const S=512, cv=document.createElement('canvas'); cv.width=S; cv.height=S;
+ const ctx=cv.getContext('2d');
+ const side=Math.min(sw,sh), sx=(sw-side)/2, sy=(sh-side)/2;
+ if(mirror){ctx.save();ctx.translate(S,0);ctx.scale(-1,1);
+  ctx.drawImage(source,sx,sy,side,side,0,0,S,S);ctx.restore();}
+ else ctx.drawImage(source,sx,sy,side,side,0,0,S,S);
+ const svg=overlaySVG(selCostume).replace('<svg ','<svg width="512" height="512" ');
+ const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+ try{
+  const img=await loadImageEl(url);
+  const ox=S*0.5, oy=S*0.4;
+  ctx.save();
+  ctx.translate(ox,oy);
+  ctx.translate(fitX/100*S,fitY/100*S);
+  ctx.scale(fitScale,fitScale);
+  ctx.translate(-ox,-oy);
+  ctx.drawImage(img,0,0,S,S);
+  ctx.restore();
+ }finally{URL.revokeObjectURL(url);}
+ let out=cv.toDataURL('image/jpeg',0.85);
+ if(out.length>175000)out=cv.toDataURL('image/jpeg',0.68);
+ if(out.length>175000){
+  const small=document.createElement('canvas'); small.width=384; small.height=384;
+  small.getContext('2d').drawImage(cv,0,0,384,384);
+  out=small.toDataURL('image/jpeg',0.72);
+ }
+ return out;
+}
+async function savePhoto(dataUrl,baked){
+ myPhoto=dataUrl; avatarKind='photo'; bakedCostume=baked||null; renderPicks();
  if(token){
-  try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:dataUrl})}); await applyPick();}
+  try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:dataUrl,baked_costume:bakedCostume})}); await applyPick();}
   catch(e){alert(e.message);}
  }
- $('cammsg').innerHTML='<small>✅ Selfie avatar saved — costume on top, studio above. Only you see your selfie.</small>';
- $('avatarCard').scrollIntoView({behavior:'smooth',block:'start'});
+ $('cammsg').innerHTML='<small>✅ Avatar saved exactly as aligned — costume baked in. Only you see your selfie. Not right? Tap <b>Retake photo</b> and line it up again.</small>';
+}
+function showSavedInStage(dataUrl){
+ stopCamera();
+ const stage=$('arStage'), img=$('arImg');
+ $('vid').hidden=true; img.src=dataUrl; img.hidden=false;
+ stage.hidden=false; stage.classList.add('done');
+ arHint('✅ Saved exactly like this. Tap Retake photo to do it again.');
+ $('captureBtn').hidden=true; $('saveUploadBtn').hidden=true; $('closeArBtn').hidden=false;
+ $('camBtn').textContent='📷 Retake photo';
 }
 async function captureSelfie(){
  const v=$('vid');
  if(!v.videoWidth){alert('Camera is not ready yet — give it a second.');return;}
- const cv=document.createElement('canvas'); cv.width=v.videoWidth; cv.height=v.videoHeight;
- const ctx=cv.getContext('2d'); ctx.translate(cv.width,0); ctx.scale(-1,1); ctx.drawImage(v,0,0);
- await savePhoto(shrinkToDataURL(cv,cv.width,cv.height));
- const stream=v.srcObject; if(stream)stream.getTracks().forEach(t=>t.stop());
- v.hidden=true; $('captureBtn').hidden=true;
+ try{
+  const dataUrl=await compositeAvatar(v,v.videoWidth,v.videoHeight,true);
+  await savePhoto(dataUrl,selCostume);
+  showSavedInStage(dataUrl);
+ }catch(e){alert('That capture did not work — try again, or upload a selfie instead.');}
 }
 function uploadSelfie(file){
  if(!file)return;
  const url=URL.createObjectURL(file), img=new Image();
- img.onload=async()=>{try{await savePhoto(shrinkToDataURL(img,img.naturalWidth,img.naturalHeight));}
-  catch(e){alert('That photo could not be read — try a JPG or PNG.');} URL.revokeObjectURL(url);};
+ img.onload=()=>{
+  pendingUpload={img:img,url:url};
+  stopCamera(); $('vid').hidden=true;
+  const stageImg=$('arImg'); stageImg.src=url; stageImg.hidden=false;
+  showArStage();
+  arHint('Line your face up in the oval — eyes on the gold line. Drag the costume to move it, pinch to size it, then tap Save this avatar.');
+  $('cammsg').innerHTML='<small>Your <b>'+esc(costumeById(selCostume).name)+'</b> costume is on your photo. Drag it into place, pinch or use the sliders to size it, then tap <b>Save this avatar</b>. It saves exactly as you see it.</small>';
+  $('captureBtn').hidden=true; $('saveUploadBtn').hidden=false;
+ };
  img.onerror=()=>{alert('That photo could not be read here (some phone formats need converting). Try a JPG or PNG, or use the camera.');URL.revokeObjectURL(url);};
  img.src=url;
+}
+async function saveUploadSelfie(){
+ if(!pendingUpload)return;
+ try{
+  const img=pendingUpload.img;
+  const dataUrl=await compositeAvatar(img,img.naturalWidth,img.naturalHeight,false);
+  await savePhoto(dataUrl,selCostume);
+  URL.revokeObjectURL(pendingUpload.url); pendingUpload=null;
+  showSavedInStage(dataUrl);
+ }catch(e){alert('That photo could not be saved — try a JPG or PNG, or use the camera.');}
+}
+// Drag to move the costume, pinch to resize — touch and mouse.
+const arPointers=new Map(); let pinchStart=null;
+function clampFit(){
+ fitX=Math.max(-40,Math.min(40,fitX));
+ fitY=Math.max(-30,Math.min(30,fitY));
+ fitScale=Math.max(0.5,Math.min(1.8,fitScale));
+}
+function arPointerDown(e){
+ const stage=$('arStage');
+ try{stage.setPointerCapture(e.pointerId);}catch(err){}
+ arPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(arPointers.size===2){
+  const pts=[...arPointers.values()];
+  pinchStart={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),scale:fitScale};
+ }
+ e.preventDefault();
+}
+function arPointerMove(e){
+ if(!arPointers.has(e.pointerId))return;
+ const prev=arPointers.get(e.pointerId);
+ arPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const rect=$('arStage').getBoundingClientRect();
+ if(arPointers.size===1){
+  fitX+=(e.clientX-prev.x)/rect.width*100;
+  fitY+=(e.clientY-prev.y)/rect.height*100;
+ }else if(arPointers.size===2&&pinchStart&&pinchStart.d>0){
+  const pts=[...arPointers.values()];
+  const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  fitScale=pinchStart.scale*d/pinchStart.d;
+ }
+ clampFit(); renderStudio();
+ e.preventDefault();
+}
+function arPointerUp(e){
+ arPointers.delete(e.pointerId);
+ if(arPointers.size<2)pinchStart=null;
 }
 // ---- Wire studio + mode + bottom bar ----
 $('fitScale').addEventListener('input',e=>{fitScale=Number(e.target.value);renderStudio();});
 $('fitY').addEventListener('input',e=>{fitY=Number(e.target.value);renderStudio();});
+$('fitX').addEventListener('input',e=>{fitX=Number(e.target.value);renderStudio();});
 $('saveFitBtn').addEventListener('click',async()=>{await applyPick();renderPicks();
  $('cammsg').innerHTML='<small>✅ Costume fit saved.</small>';});
 $('usePresetBtn').addEventListener('click',async()=>{avatarKind='preset';renderPicks();await applyPick();});
 $('removePhotoBtn').addEventListener('click',async()=>{
- myPhoto=null; avatarKind='preset';
+ myPhoto=null; avatarKind='preset'; bakedCostume=null;
  if(token){try{await api('/api/avatar-photo',{method:'DELETE'});}catch(e){}}
  renderPicks(); $('cammsg').innerHTML='<small>Selfie removed. Preset avatar is on.</small>';});
 $('captureBtn').addEventListener('click',captureSelfie);
+$('saveUploadBtn').addEventListener('click',saveUploadSelfie);
+$('closeArBtn').addEventListener('click',closeAr);
+$('arStage').addEventListener('pointerdown',arPointerDown);
+$('arStage').addEventListener('pointermove',arPointerMove);
+$('arStage').addEventListener('pointerup',arPointerUp);
+$('arStage').addEventListener('pointercancel',arPointerUp);
 $('uploadBtn').addEventListener('click',()=>$('selfieFile').click());
 $('selfieFile').addEventListener('change',e=>uploadSelfie(e.target.files&&e.target.files[0]));
 $('modeOwner').addEventListener('click',()=>setMode('owner'));
