@@ -1,9 +1,8 @@
-// federated.izzianity27.org — doorway to the working Federated AI Rewards
-// Covenant remix on Google AI Studio. The original
-// federated-ai-rewards-covenant.ai.studio deployment returns Google's
-// 500 Server Error (Dec 27-28, 2026); this doorway lands visitors on the
-// working remix instead. Source: 2298741867/izzianity27-site workers/federated
-const REMIX = "https://remix-federated-ai-rewards-covenant-7965.ai.studio";
+// federated.izzianity27.org — doorway to the Federated AI Rewards
+// Covenant app on Google AI Studio. Izzie published the new free
+// deployment Dec 29, 2026 (no $2.99 gate, iZ Calendar 0-8 live);
+// this doorway lands visitors there. Source: 2298741867/izzianity27-site workers/federated
+const REMIX = "https://federated-ai-rewards-covenant-28.ai.studio";
 export default {
   async fetch(request) {
     const url = new URL(request.url);
