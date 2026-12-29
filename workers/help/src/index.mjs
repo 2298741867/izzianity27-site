@@ -9,6 +9,7 @@
 // Help queries are stateless: coordinates are rounded for caching and never stored or logged.
 
 const UTC_CONTRACT = "0x3Cd6536D0aa3757429C6d825804140F364a15164";
+const FOUNDER_WALLET = "0xBd572EA949c281996629Bf9E2Cfb9ff659814306"; // Izzie founder/treasury, Polygon Amoy testnet only
 const UTC_RPCS = [
   "https://polygon-amoy-bor-rpc.publicnode.com",
   "https://polygon-amoy.drpc.org",
@@ -325,6 +326,7 @@ a.light:hover,a.light:focus-visible{border-color:var(--gold);background:#121a2e;
 .small{font-size:13px;color:var(--muted)}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
 .result{margin-top:14px}.err{color:var(--rose)}
+.addr{word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;margin:10px 0}
 #map{display:none;height:340px;border-radius:16px;border:1px solid var(--line);margin-top:16px;z-index:0}
 #map .leaflet-popup-content{font-size:14px;line-height:1.45}
 .mapnote{color:var(--muted);font-size:13px;margin-top:8px}
@@ -373,6 +375,17 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
   <section>
     <h2><span class="d">∆</span> UTC — Universal Trust Credit</h2>
     <p class="lede">Your data stays yours. Your work gets rewarded. Paste a wallet to see its UTC balance on the Polygon Amoy testnet. Testnet means practice money — no cash value, no risk.</p>
+    <div class="place">
+      <b>Izzie's founder / treasury wallet</b>
+      <div class="meta">Polygon Amoy testnet (chain 80002) — practice network only, no cash value, not mainnet. This is a public address only; never share a seed phrase or private key with anyone.</div>
+      <div class="addr" id="founderWallet">${FOUNDER_WALLET}</div>
+      <div class="meta">UTC contract on Amoy: <span class="addr">${UTC_CONTRACT}</span></div>
+      <div class="row" style="margin-top:12px">
+        <button id="copyFounder" class="secondary" type="button">Copy address</button>
+        <button id="checkFounder" type="button">Check Izzie's wallet</button>
+      </div>
+      <div id="copyMsg" class="meta" aria-live="polite"></div>
+    </div>
     <div class="row">
       <input id="wallet" type="text" placeholder="Paste 0x wallet address" autocomplete="off" spellcheck="false">
       <button id="checkUtc" type="button">Check balance</button>
@@ -481,6 +494,12 @@ $("checkUtc").addEventListener("click",async()=>{
       ?"<div class='place'><b>"+esc(data.balanceDisplay)+"</b><div class='meta'>"+esc(data.network)+" · Contract "+esc(data.contract)+"</div><div class='meta'>"+esc(data.note)+"</div></div>"
       :"<p class='err'>"+esc(data.error||"Could not check.")+"</p>";
   }catch(e){box.innerHTML="<p class='err'>RPC blocked — try again in a moment.</p>";}
+});
+$("checkFounder").addEventListener("click",()=>{$("wallet").value="0xBd572EA949c281996629Bf9E2Cfb9ff659814306";$("checkUtc").click();});
+$("copyFounder").addEventListener("click",async()=>{
+  const msg=$("copyMsg");
+  try{await navigator.clipboard.writeText("0xBd572EA949c281996629Bf9E2Cfb9ff659814306");msg.textContent="Copied Izzie's public Amoy address.";}
+  catch(e){msg.textContent="Copy did not work on this device — press and hold the address above to copy it.";}
 });
 fetch("/api/status").then((r)=>r.json()).then((data)=>{
   $("lights").innerHTML=data.services.map((s)=>"<a class='light' href='"+esc(s.href||s.url)+"' rel='noopener'><span class='dot "+(s.up?"up":"down")+"'></span>"+esc(s.name)+"</a>").join("");
