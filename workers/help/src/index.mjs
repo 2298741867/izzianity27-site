@@ -201,7 +201,7 @@ async function apiHelpNearby(request, url, ctx) {
   // One light query (amenity regex + name required) raced across mirrors:
   // the old five-statement query timed out / was refused in dense areas
   // (e.g. ZIP 30236 returned zero places that plainly exist in OSM).
-  const overpassHosts = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+  const overpassHosts = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.nchc.org.tw/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
   const buildQuery = (radius) => `[out:json][timeout:12];(
     nwr["amenity"~"^(social_facility|place_of_worship|library|community_centre)$"]["name"](around:${radius},${rLat},${rLon});
     nwr["social_facility"~"food_bank|shelter|soup_kitchen|outreach"]["name"](around:${radius},${rLat},${rLon});
@@ -256,8 +256,11 @@ async function apiHelpNearby(request, url, ctx) {
   };
   // GPS coordinates are used directly — no address lookup can block them.
   // If the first radius comes back empty, widen once before giving up.
-  let places = await queryMirrors(12000);
-  if (!places.length) places = await queryMirrors(24000);
+  let places = [];
+  for (const radius of [12000, 12000, 24000]) {
+    places = await queryMirrors(radius);
+    if (places.length) break;
+  }
   const payload = {
     ok: true,
     label,
