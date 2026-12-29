@@ -177,7 +177,7 @@ async function apiHelpNearby(request, url, ctx) {
   let lat = parseFloat(url.searchParams.get("lat") || "");
   let lon = parseFloat(url.searchParams.get("lon") || "");
   let label = null;
-  const place = (url.searchParams.get("place") || "").trim().slice(0, 120);
+  const place = (url.searchParams.get("place") || url.searchParams.get("zip") || url.searchParams.get("q") || "").trim().slice(0, 120);
   if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && place) {
     const geo = await geocodePlace(place).catch(() => null);
     if (!geo) {
@@ -198,60 +198,66 @@ async function apiHelpNearby(request, url, ctx) {
     const body = await cached.json();
     return json(request, { ...body, label: label || body.label || null, cached: true }, 200, 300);
   }
-  const radius = 12000;
-  const query = `[out:json][timeout:20];(
-    nwr["amenity"="social_facility"](around:${radius},${rLat},${rLon});
-    nwr["social_facility"~"food_bank|shelter|soup_kitchen|outreach"](around:${radius},${rLat},${rLon});
-    nwr["amenity"="place_of_worship"](around:${radius},${rLat},${rLon});
-    nwr["amenity"="library"](around:${radius},${rLat},${rLon});
-    nwr["amenity"="community_centre"](around:${radius},${rLat},${rLon});
-  );out center tags 80;`;
-  let places = [];
+  // One light query (amenity regex + name required) raced across mirrors:
+  // the old five-statement query timed out / was refused in dense areas
+  // (e.g. ZIP 30236 returned zero places that plainly exist in OSM).
   const overpassHosts = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
-  for (const host of overpassHosts) {
-   try {
-    const res = await fetchWithTimeout(host, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "izzianity27-help/1.0 (https://help.izzianity27.org)" },
-      body: "data=" + encodeURIComponent(query),
-    }, 22000);
-    if (res.ok) {
-      const body = await res.json();
-      places = (body.elements || [])
-        .map((el) => {
-          const t = el.tags || {};
-          const pLat = el.lat ?? el.center?.lat;
-          const pLon = el.lon ?? el.center?.lon;
-          if (!t.name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return null;
-          let kind = "Community help";
-          if (t.social_facility === "food_bank" || t.social_facility === "soup_kitchen") kind = "Food help";
-          else if (t.social_facility === "shelter") kind = "Shelter";
-          else if (t.amenity === "place_of_worship") kind = "Church / house of worship";
-          else if (t.amenity === "library") kind = "Library (free internet)";
-          else if (t.amenity === "social_facility") kind = "Social services";
-          else if (t.amenity === "community_centre") kind = "Community centre";
-          const addr = [t["addr:housenumber"], t["addr:street"], t["addr:city"]].filter(Boolean).join(" ");
-          return {
-            name: t.name,
-            kind,
-            address: addr || null,
-            phone: t.phone || t["contact:phone"] || null,
-            website: safeHttpUrl(t.website || t["contact:website"] || ""),
-            openingHours: t.opening_hours || null,
-            lat: pLat,
-            lon: pLon,
-            distanceKm: Math.round(haversineKm(lat, lon, pLat, pLon) * 10) / 10,
-            distanceMi: Math.round(haversineKm(lat, lon, pLat, pLon) * 0.621371 * 10) / 10,
-            directions: `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${rLat}%2C${rLon}%3B${pLat}%2C${pLon}`,
-          };
-        })
-        .filter(Boolean)
-        .sort((a, b) => a.distanceKm - b.distanceKm)
-        .slice(0, 30);
-      if (places.length) break;
-    }
-   } catch { /* try next Overpass mirror */ }
-  }
+  const buildQuery = (radius) => `[out:json][timeout:12];(
+    nwr["amenity"~"^(social_facility|place_of_worship|library|community_centre)$"]["name"](around:${radius},${rLat},${rLon});
+    nwr["social_facility"~"food_bank|shelter|soup_kitchen|outreach"]["name"](around:${radius},${rLat},${rLon});
+  );out center tags 60;`;
+  const toPlaces = (elements) => (elements || [])
+    .map((el) => {
+      const t = el.tags || {};
+      const pLat = el.lat ?? el.center?.lat;
+      const pLon = el.lon ?? el.center?.lon;
+      if (!t.name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return null;
+      let kind = "Community help";
+      if (t.social_facility === "food_bank" || t.social_facility === "soup_kitchen") kind = "Food help";
+      else if (t.social_facility === "shelter") kind = "Shelter";
+      else if (t.amenity === "place_of_worship") kind = "Church / house of worship";
+      else if (t.amenity === "library") kind = "Library (free internet)";
+      else if (t.amenity === "social_facility") kind = "Social services";
+      else if (t.amenity === "community_centre") kind = "Community centre";
+      const addr = [t["addr:housenumber"], t["addr:street"], t["addr:city"]].filter(Boolean).join(" ");
+      return {
+        name: t.name,
+        kind,
+        address: addr || null,
+        phone: t.phone || t["contact:phone"] || null,
+        website: safeHttpUrl(t.website || t["contact:website"] || ""),
+        openingHours: t.opening_hours || null,
+        lat: pLat,
+        lon: pLon,
+        distanceKm: Math.round(haversineKm(lat, lon, pLat, pLon) * 10) / 10,
+        distanceMi: Math.round(haversineKm(lat, lon, pLat, pLon) * 0.621371 * 10) / 10,
+        directions: `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${rLat}%2C${rLon}%3B${pLat}%2C${pLon}`,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 30);
+  const queryMirrors = async (radius) => {
+    const query = buildQuery(radius);
+    try {
+      // First mirror to answer with places wins; empty/refused/slow mirrors lose.
+      return await Promise.any(overpassHosts.map(async (host) => {
+        const res = await fetchWithTimeout(host, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "izzianity27-help/1.0 (https://help.izzianity27.org)" },
+          body: "data=" + encodeURIComponent(query),
+        }, 16000);
+        if (!res.ok) throw new Error("overpass " + res.status);
+        const places = toPlaces((await res.json()).elements);
+        if (!places.length) throw new Error("overpass empty");
+        return places;
+      }));
+    } catch { return []; }
+  };
+  // GPS coordinates are used directly — no address lookup can block them.
+  // If the first radius comes back empty, widen once before giving up.
+  let places = await queryMirrors(12000);
+  if (!places.length) places = await queryMirrors(24000);
   const payload = {
     ok: true,
     label,
@@ -426,7 +432,7 @@ async function nearby(params){
     const res=await fetch("/api/help/nearby?"+params);const data=await res.json();
     if(!data.ok){$("map").style.display="none";box.innerHTML="<p class='err'>"+esc(data.error||"Something went wrong.")+"</p>"+fallbacks(data.fallbacks);return;}
     showMap(data);
-    let html=data.label?"<p class='meta'>Near "+esc(data.label)+"</p>":"";
+    let html="<p class='meta'>Near "+esc(data.label||"you")+"</p>";
     if(!data.places.length){html+="<p>"+esc(data.note)+"</p>"+fallbacks(data.fallbacks);}
     else{
       html+=data.places.map((p)=>"<div class='place'><span class='kind'>"+esc(p.kind)+"</span><br><b>"+esc(p.name)+"</b> <span class='meta'>· "+esc(miles(p))+"</span>"
@@ -450,10 +456,16 @@ $("locate").addEventListener("click",()=>{
   const box=$("nearbyResult");
   if(!navigator.geolocation){box.innerHTML="<p class='err'>This device cannot share location. Type a city or ZIP instead.</p>";return;}
   box.innerHTML="<p class='meta'>Asking your device for location…</p>";
-  navigator.geolocation.getCurrentPosition(
+  const ask=(retry)=>navigator.geolocation.getCurrentPosition(
     (pos)=>nearby("lat="+pos.coords.latitude+"&lon="+pos.coords.longitude),
-    ()=>{box.innerHTML="<p class='err'>Location was not shared — that is okay. Type a city or ZIP instead.</p>";},
-    {timeout:10000,maximumAge:300000});
+    (err)=>{
+      if(retry&&err.code!==1){ask(false);return;}
+      box.innerHTML="<p class='err'>"+(err.code===1
+        ?"Location was not shared — that is okay. Type a city or ZIP instead."
+        :"Your device could not find its location just now. Try again, or type a city or ZIP instead.")+"</p>";
+    },
+    {timeout:15000,maximumAge:60000,enableHighAccuracy:false});
+  ask(true);
 });
 $("search").addEventListener("click",()=>{const v=$("place").value.trim();if(v)nearby("place="+encodeURIComponent(v));});
 $("place").addEventListener("keydown",(e)=>{if(e.key==="Enter")$("search").click();});
