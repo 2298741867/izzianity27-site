@@ -9,7 +9,7 @@
 // Help queries are stateless: coordinates are rounded for caching and never stored or logged.
 
 const UTC_CONTRACT = "0x3Cd6536D0aa3757429C6d825804140F364a15164";
-const FOUNDER_WALLET = "0xBd572EA949c281996629Bf9E2Cfb9ff659814306"; // Izzie founder/treasury, Polygon Amoy testnet only
+const FOUNDER_WALLET = "0xBd572EA949c281996629Bf9E2Cfb9ff659814306"; // izzie founder/treasury, Polygon Amoy testnet only
 const UTC_RPCS = [
   "https://polygon-amoy-bor-rpc.publicnode.com",
   "https://polygon-amoy.drpc.org",
@@ -376,13 +376,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
     <h2><span class="d">∆</span> UTC — Universal Trust Credit</h2>
     <p class="lede">Your data stays yours. Your work gets rewarded. Paste a wallet to see its UTC balance on the Polygon Amoy testnet. Testnet means practice money — no cash value, no risk.</p>
     <div class="place">
-      <b>Izzie's founder / treasury wallet</b>
+      <b>izzie's founder / treasury wallet</b>
       <div class="meta">Polygon Amoy testnet (chain 80002) — practice network only, no cash value, not mainnet. This is a public address only; never share a seed phrase or private key with anyone.</div>
       <div class="addr" id="founderWallet">${FOUNDER_WALLET}</div>
       <div class="meta">UTC contract on Amoy: <span class="addr">${UTC_CONTRACT}</span></div>
       <div class="row" style="margin-top:12px">
         <button id="copyFounder" class="secondary" type="button">Copy address</button>
-        <button id="checkFounder" type="button">Check Izzie's wallet</button>
+        <button id="checkFounder" type="button">Check izzie's wallet</button>
       </div>
       <div id="copyMsg" class="meta" aria-live="polite"></div>
     </div>
@@ -498,7 +498,7 @@ $("checkUtc").addEventListener("click",async()=>{
 $("checkFounder").addEventListener("click",()=>{$("wallet").value="0xBd572EA949c281996629Bf9E2Cfb9ff659814306";$("checkUtc").click();});
 $("copyFounder").addEventListener("click",async()=>{
   const msg=$("copyMsg");
-  try{await navigator.clipboard.writeText("0xBd572EA949c281996629Bf9E2Cfb9ff659814306");msg.textContent="Copied Izzie's public Amoy address.";}
+  try{await navigator.clipboard.writeText("0xBd572EA949c281996629Bf9E2Cfb9ff659814306");msg.textContent="Copied izzie's public Amoy address.";}
   catch(e){msg.textContent="Copy did not work on this device — press and hold the address above to copy it.";}
 });
 fetch("/api/status").then((r)=>r.json()).then((data)=>{
