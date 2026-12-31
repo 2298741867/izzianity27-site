@@ -349,7 +349,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
 
   <section id="nearby">
     <h2><span class="d">∆</span> Find help near you</h2>
-    <p class="lede">Use your location, or type a city or ZIP code. We do not store where you are — the search runs and is forgotten.</p>
+    <p class="lede">Privacy first: nothing asks for your location until you tap “Use my location.” Then your browser will ask permission. We do not store where you are — the search runs and is forgotten. Or type a city or ZIP code instead.</p>
     <div class="row">
       <button id="locate" type="button">📍 Use my location</button>
       <input id="place" type="text" placeholder="City, state or ZIP — like Americus, GA" autocomplete="off">
@@ -471,7 +471,7 @@ function fallbacks(list){
 $("locate").addEventListener("click",()=>{
   const box=$("nearbyResult");
   if(!navigator.geolocation){box.innerHTML="<p class='err'>This device cannot share location. Type a city or ZIP instead.</p>";return;}
-  box.innerHTML="<p class='meta'>Asking your device for location…</p>";
+  box.innerHTML="<p class='meta'>You tapped Use my location, so your browser will now ask permission. Saying no is okay — type a city or ZIP instead.</p>";
   const ask=(retry)=>navigator.geolocation.getCurrentPosition(
     (pos)=>nearby("lat="+pos.coords.latitude+"&lon="+pos.coords.longitude),
     (err)=>{

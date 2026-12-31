@@ -1346,7 +1346,7 @@ body{padding-bottom:132px}
   <input type="file" id="selfieFile" accept="image/*" hidden>
  </div>
  <div id="arStage" hidden aria-label="AR costume alignment preview. Drag to move the costume, pinch to resize.">
-  <video id="vid" autoplay muted playsinline hidden></video>
+  <video id="vid" muted playsinline hidden></video>
   <img id="arImg" class="arBase" alt="Your selfie with costume overlay" hidden>
   <div id="arOverlay"></div>
   <div class="faceGuide"></div>
@@ -1384,7 +1384,7 @@ body{padding-bottom:132px}
   <button type="button" class="alt" id="respawnBtn">Respawn grant</button>
   <button type="button" class="alt" id="refreshBtn">🔄 Refresh radar</button>
  </div>
- <div id="loc"><small>Tap 📍 Locate me — allow precise location and the map centers on you.</small></div>
+ <div id="loc"><small>Privacy first: nothing asks for your location until you tap 📍 Locate me. Then your browser will ask permission — GPS is only used to center the game map and place spoils where you stand. You can say no and still look around.</small></div>
 </div>
 
 <div class="card" id="mapCard"><h3>Step 3 — Map &amp; radar</h3>
@@ -1771,7 +1771,7 @@ async function register(){
   if(myPhoto&&avatarKind==='photo'){try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:myPhoto,baked_costume:bakedCostume})});}catch(e){}}
   await applyPick();await loadMe();
   $('mapCard').scrollIntoView({behavior:'smooth'});
-  locate();
+  promptLocate();
  }catch(e){$('joinmsg').innerHTML='<small class="warn">'+esc(e.message)+'</small>';}
 }
 function renderStats(){
@@ -1834,6 +1834,10 @@ function onPos(p){
  $('loc').innerHTML='<small>'+'📍 GPS'+' '+pos.lat.toFixed(5)+', '+pos.lng.toFixed(5)+' ±'+Math.round(pos.accuracy)+'m — map centered on you. Gold ring = 25m claim radius.</small>';
  showPlayerOnMap(true); setSteps(); refresh();
 }
+function promptLocate(){
+ $('loc').innerHTML='<small>Privacy first: tap <b>📍 Locate me (precise)</b> when you are ready. Your browser will then ask permission — GPS is only used to center the game map and place spoils where you stand. Nothing is asked before that tap.</small>';
+ const b=$('locateBtn'); if(b){b.scrollIntoView({behavior:'smooth',block:'center'}); b.focus({preventScroll:true});}
+}
 function locate(){
  if(!navigator.geolocation){$('loc').innerHTML='<small class="warn">Location is not supported in this browser — try opening the game in Chrome or Safari with location turned on.</small>';return;}
  $('loc').innerHTML='<small>Locating… allow precise location if asked.</small>';
@@ -1848,7 +1852,7 @@ function locate(){
  }
 }
 async function drop(){
- if(!pos){alert('Locate first (Step 3) — your spoils drop where you stand.');locate();return;}
+ if(!pos){alert('Locate first (Step 3) — your spoils drop where you stand. Tap Locate me when ready; your browser will ask permission first.');promptLocate();return;}
  try{
   const d=await api('/api/drop',{method:'POST',body:JSON.stringify(pos)});
   alert('💀 Spoils dropped: '+d.shards+' shards right here. Your live countdown is ticking in the HUD — you can reclaim them when it hits 00:00:00. Anyone else inside 25m can claim them meanwhile!');
@@ -1955,7 +1959,7 @@ function renderFight(f,isStart){
 }
 function needPos(){
  if(!token){alert('Join FREE first (Step 2).');$('join').scrollIntoView({behavior:'smooth'});return false;}
- if(!pos){alert('Locate first (Step 3) — tap Locate me and allow precise location.');locate();return false;}
+ if(!pos){alert('Locate first (Step 3) — tap Locate me when ready; your browser will ask permission first.');promptLocate();return false;}
  return true;
 }
 async function findRivalSpoils(){
@@ -2098,8 +2102,15 @@ function closeAr(){
  $('saveUploadBtn').hidden=true; $('closeArBtn').hidden=true;
  $('camBtn').textContent='📷 Open camera';
 }
+let camConsent=false;
 async function camera(){
  if(arBusy)return;
+ if(!camConsent){
+  camConsent=true;
+  $('cammsg').innerHTML='<small>Privacy first: the camera is <b>not on yet</b>. Tap <b>Yes, open camera</b> and your browser will ask permission. It is only used to line up your costume selfie — no microphone. You can say no and upload a selfie or use a preset avatar instead, free.</small>';
+  $('camBtn').textContent='📷 Yes, open camera';
+  return;
+ }
  const v=$('vid'), msg=$('cammsg');
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
   msg.innerHTML='<small>📷 This browser cannot open the camera here. No problem — tap <b>Upload a selfie instead</b> and line the costume up on your photo. Preset avatars above still work, free.</small>';
@@ -2436,5 +2447,5 @@ setMode(mode);
 enemyTimer=setInterval(()=>{if(token&&pos)refreshEnemies();},30000);
 initMap(); renderPicks(); setSteps();
 setInterval(updateCountdowns,1000);
-loadMe().then(()=>{if(me&&!pos)locate();}).catch(()=>{});
+loadMe().then(()=>{if(me&&!pos)promptLocate();}).catch(()=>{});
 </script></body></html>`;

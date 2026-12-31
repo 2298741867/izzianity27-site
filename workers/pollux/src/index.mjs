@@ -539,13 +539,13 @@ const WIDGET_JS = `(() => {
           <label class="live-toggle" id="live-label" title="Enable live streaming + voice talk mode">
             <span class="live-dot" aria-hidden="true"></span>
             <span>Live</span>
-            <input type="checkbox" id="live-switch" switch checked aria-label="Pollux Live Mode" />
+            <input type="checkbox" id="live-switch" switch aria-label="Pollux Live Mode" />
           </label>
           <button type="button" class="close" id="close" aria-label="Close Pollux chat">✕</button>
         </div>
       </div>
       <div class="live-bar" id="live-bar">
-        <span id="live-status">Live Mode on: streaming + voice</span>
+        <span id="live-status">Live Mode off: type to chat. Turn Live on only if you want voice — Pollux never listens before you tap the mic and allow it.</span>
         <div class="live-actions">
           <a class="voice-stop" id="give-link" href="https://pollux.izzianity27.org/give" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Give</a>
           <button type="button" class="voice-stop" id="voice-mute" aria-pressed="false">Voice: On</button>
@@ -612,7 +612,7 @@ const WIDGET_JS = `(() => {
   const supportsSwitch = "switch" in HTMLInputElement.prototype;
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const supportsScreenShare = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
-  let liveMode = true;
+  let liveMode = false;
   let voiceMuted = false;
   let micConsentGranted = false;
   let liveTalkActive = false;
@@ -623,7 +623,7 @@ const WIDGET_JS = `(() => {
 
   if (!supportsSwitch) {
     liveSwitch.setAttribute("role", "switch");
-    liveSwitch.setAttribute("aria-checked", "true");
+    liveSwitch.setAttribute("aria-checked", "false");
   }
   if (supportsScreenShare) screenBtn.hidden = false;
 
@@ -829,8 +829,11 @@ const WIDGET_JS = `(() => {
       if (recognition) { try { recognition.stop(); } catch {} }
     } else if (!liveTalkActive) {
       liveStatus.textContent = SpeechRec
-        ? "Live Mode on: tap 🎙 to talk"
+        ? "Live Mode on: tap 🎙 to talk — Pollux will ask before listening"
         : "Live Mode on: streaming + voice";
+    }
+    if (!liveMode) {
+      liveStatus.textContent = "Live Mode off: type to chat. Pollux never listens before you turn Live on, tap the mic, and allow it.";
     }
   }
   syncLiveUi();
