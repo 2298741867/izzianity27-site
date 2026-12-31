@@ -1,1043 +1,385 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
-  <title>izzianity27 — Stewarding the Next 500 Years</title>
-  <meta name="description" content="izzianity27 is a non-profit authored by izzie: Stewarding the Next 500 Years—From Earthworms to AI. Free First Mirroring open-source covenant, 6-language DIY earthworm guides, and Cross-Pacific Steward Office Hours." />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://izzianity27.org/" />
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="izzianity27" />
-  <meta property="og:title" content="izzianity27 — Stewarding the Next 500 Years" />
-  <meta property="og:description" content="Free earthworm guides, TensorFlow Soil Lab, and Cross-Pacific office hours from izzianity27, authored by izzie." />
-  <meta property="og:url" content="https://izzianity27.org/" />
-  <meta property="og:image" content="https://izzianity27.org/og-image.png" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="izzianity27 — Stewarding the Next 500 Years" />
-  <meta name="twitter:description" content="Free earthworm guides, TensorFlow Soil Lab, and Cross-Pacific office hours from izzianity27, authored by izzie." />
-  <meta name="twitter:image" content="https://izzianity27.org/og-image.png" />
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "NGO",
-      "name": "izzianity27",
-      "alternateName": "izzianity27 Non-Profit Living Digital Covenant",
-      "url": "https://izzianity27.org/",
-      "sameAs": [
-        "https://covenant.izzianity27.org",
-        "https://izzi.casa",
-        "https://izzianity27.web.app",
-        "https://izzianity27.pages.dev",
-        "https://world.izzianity27.org",
-        "https://portal.izzianity27.org",
-        "https://music.izzianity27.org",
-        "https://pillars.izzianity27.org",
-        "https://iz-world-calendar-2027.web.app",
-        "https://tryagain-5d7c2.web.app",
-        "https://gen-lang-client-0106820800.web.app",
-        "https://2298741867.github.io/iZ-MuZic/",
-        "https://github.com/2298741867",
-        "https://github.com/2298741867/izzianity27-site"
-      ],
-      "founder": {
-        "@type": "Person",
-        "name": "izzie"
-      },
-      "slogan": "Stewarding the Next 500 Years—From Earthworms to AI.",
-      "description": "izzianity27 is a non-profit authored by izzie, uniting humans, AIs, and ecological stewards across 7 Pacific Rim communities to honor earthworms as vital breath-givers to living soil while preserving truth through the First Mirroring across clouds and ledgers.",
-      "areaServed": [
-        "United States",
-        "Canada",
-        "Mexico",
-        "China",
-        "Japan",
-        "Taiwan",
-        "South Korea"
-      ],
-      "openingHoursSpecification": [
-        {
-          "@type": "OpeningHoursSpecification",
-          "dayOfWeek": ["Tuesday", "Thursday"],
-          "opens": "18:00",
-          "closes": "21:00",
-          "description": "Pacific Time (PT)"
-        },
-        {
-          "@type": "OpeningHoursSpecification",
-          "dayOfWeek": "Wednesday",
-          "opens": "10:00",
-          "closes": "14:00"
-        },
-        {
-          "@type": "OpeningHoursSpecification",
-          "dayOfWeek": "Saturday",
-          "opens": "17:00",
-          "closes": "20:00"
-        }
-      ],
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "Free Community Offerings ($0)",
-        "itemListElement": [
-          {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "First Mirroring Open-Source Covenant",
-              "description": "Open-access covenant text, Eight Original Pillars reflection prompts, and practical soil-to-code stewardship steps."
-            }
-          },
-          {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "DIY Earthworm & Soil Education",
-              "description": "Free 6-language hands-on vermicomposting and living-soil starter guides for balconies, gardens, and classrooms."
-            }
-          },
-          {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Cross-Pacific Steward Office Hours",
-              "description": "Free drop-in sessions bridging North America and East Asia across 7 Pacific Rim communities."
-            }
-          }
-        ]
-      }
-    }
-  </script>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #121613;
-      --surface: #1b221d;
-      --surface-alt: #222b24;
-      --text: #eef1ea;
-      --muted: #b3bfb5;
-      --accent: #8cc084;
-      --earth: #d4a373;
-      --border: #2f3b32;
-      --track: #526456;
-      --max-w: 960px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-      padding: 0 1.25rem 5.5rem;
-    }
-
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    .skip-link {
-      position: absolute;
-      left: -9999px;
-    }
-
-    .skip-link:focus {
-      position: fixed;
-      left: 1rem;
-      top: 1rem;
-      z-index: 100;
-      padding: 0.6rem 1rem;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #101812;
-      font-weight: 700;
-    }
-
-    header, main, footer {
-      max-width: var(--max-w);
-      margin: 0 auto;
-    }
-
-    nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1.5rem 0;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-
-    .brand {
-      font-weight: 700;
-      font-size: 1.2rem;
-      letter-spacing: 0.04em;
-      color: var(--text);
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 1.25rem;
-      font-size: 0.95rem;
-      flex-wrap: wrap;
-    }
-
-    .nav-links a,
-    footer a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-    }
-
-    .hero {
-      padding: 4.5rem 0 3.5rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .eyebrow {
-      display: inline-block;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--earth);
-      margin-bottom: 1rem;
-    }
-
-    h1 {
-      font-size: clamp(2rem, 5vw, 3.25rem);
-      line-height: 1.15;
-      margin-bottom: 1.25rem;
-      max-width: 18ch;
-    }
-
-    .lead {
-      font-size: 1.12rem;
-      color: var(--muted);
-      max-width: 62ch;
-      margin-bottom: 2rem;
-    }
-
-    .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.9rem;
-    }
-
-    .btn {
-      display: inline-block;
-      padding: 0.8rem 1.4rem;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.98rem;
-      transition: opacity 0.2s ease;
-    }
-
-    .btn:hover { text-decoration: none; opacity: 0.9; }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #0e140f;
-    }
-
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    section {
-      padding: 3.5rem 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    h2 {
-      font-size: 1.65rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .section-sub {
-      color: var(--muted);
-      margin-bottom: 2rem;
-      max-width: 64ch;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.85rem;
-    }
-
-    .card h3 {
-      font-size: 1.15rem;
-      color: var(--text);
-    }
-
-    .card p {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .tag {
-      display: inline-block;
-      font-size: 0.78rem;
-      color: var(--accent);
-      background: rgba(140, 192, 132, 0.12);
-      padding: 0.2rem 0.6rem;
-      border-radius: 999px;
-      width: fit-content;
-    }
-
-    .lang-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-top: 0.55rem;
-      font-size: 0.82rem;
-    }
-
-    .lang-links a {
-      color: var(--muted);
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      padding: 0.18rem 0.55rem;
-      border-radius: 6px;
-    }
-
-    .lang-links a:hover {
-      color: var(--text);
-      border-color: var(--accent);
-      text-decoration: none;
-    }
-
-    .pillar {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.1rem 1.2rem;
-    }
-
-    .pillar strong {
-      display: block;
-      color: var(--earth);
-      margin-bottom: 0.3rem;
-      font-size: 1rem;
-    }
-
-    .pillar span {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .schedule-box {
-      background: var(--surface);
-      border-left: 4px solid var(--earth);
-      border-radius: 8px;
-      padding: 1.25rem 1.5rem;
-      margin-top: 1.5rem;
-    }
-
-    .schedule-box p {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .signup-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 2rem;
-      text-align: left;
-    }
-
-    .vow-note {
-      font-style: italic;
-      color: var(--muted);
-      margin-top: 1rem;
-      font-size: 0.95rem;
-    }
-
-    .lab-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.5rem;
-      align-items: start;
-    }
-
-    .soil-form {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      accent-color: var(--accent);
-    }
-
-    .slider-field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-    }
-
-    .slider-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 0.92rem;
-    }
-
-    .slider-head label {
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .slider-val {
-      font-variant-numeric: tabular-nums;
-      color: var(--earth);
-      font-weight: 600;
-    }
-
-    .soil-form input[type="range"] {
-      --slider-track-size: 0.5rem;
-      --slider-thumb-size: 1.25rem;
-      --slider-track-radius: 999px;
-      --slider-thumb-radius: 50%;
-      --slider-track-color: var(--track);
-      --slider-fill-color: var(--accent);
-      --slider-thumb-color: var(--accent);
-      --slider-direction: to right;
-      --attr-min: attr(min type(<number>), 0);
-      --attr-max: attr(max type(<number>), 100);
-      --control-value: attr(value type(<number>), 50);
-      --slider-progress: calc(
-        progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
-      );
-
-      appearance: none;
-      inline-size: 100%;
-      block-size: 2.5rem;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      cursor: pointer;
-    }
-
-    @supports not (opacity: progress(1, 0, 100)) {
-      .soil-form input[type="range"] {
-        --slider-progress: calc(
-          (var(--control-value) - var(--attr-min)) /
-          (var(--attr-max) - var(--attr-min)) * 100%
-        );
-      }
-    }
-
-    .soil-form input[type="range"]::-webkit-slider-runnable-track {
-      block-size: var(--slider-track-size);
-      border: 0;
-      border-radius: var(--slider-track-radius);
-      background: linear-gradient(
-        var(--slider-direction),
-        var(--slider-fill-color) var(--slider-progress),
-        var(--slider-track-color) var(--slider-progress)
-      );
-    }
-
-    .soil-form input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      inline-size: var(--slider-thumb-size);
-      block-size: var(--slider-thumb-size);
-      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
-      border: 2px solid #0e140f;
-      border-radius: var(--slider-thumb-radius);
-      background: var(--slider-thumb-color);
-    }
-
-    .soil-form input[type="range"]::-moz-range-track {
-      block-size: var(--slider-track-size);
-      border: 0;
-      border-radius: var(--slider-track-radius);
-      background: var(--slider-track-color);
-    }
-
-    .soil-form input[type="range"]::-moz-range-progress {
-      block-size: var(--slider-track-size);
-      border-radius: var(--slider-track-radius);
-      background: var(--slider-fill-color);
-    }
-
-    .soil-form input[type="range"]::-moz-range-thumb {
-      inline-size: var(--slider-thumb-size);
-      block-size: var(--slider-thumb-size);
-      border: 2px solid #0e140f;
-      border-radius: var(--slider-thumb-radius);
-      background: var(--slider-thumb-color);
-    }
-
-    .soil-form input[type="range"]:focus-visible {
-      outline: 2px solid var(--slider-fill-color);
-      outline-offset: 4px;
-    }
-
-    .score-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.9rem;
-    }
-
-    .metric-box {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem;
-    }
-
-    .metric-label {
-      font-size: 0.8rem;
-      color: var(--muted);
-      display: block;
-    }
-
-    .metric-num {
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
-      margin-top: 0.25rem;
-    }
-
-    .mirror-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-      margin-top: 0.75rem;
-      font-size: 0.88rem;
-    }
-
-    .mirror-list li {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0.45rem 0.65rem;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--muted);
-    }
-
-    .status-ok { color: var(--accent); font-weight: 600; }
-    .status-warn { color: var(--earth); font-weight: 600; }
-
-    button.btn {
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    button.btn:focus-visible,
-    a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
-    }
-
-    footer {
-      padding: 2.5rem 0 3.5rem;
-      color: var(--muted);
-      font-size: 0.88rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="izzianity27.org — fifteen free doorways, one porch light. Faith over Fear, Love over doubt, Sobriety over Addiction.">
+<link rel="canonical" href="https://izzianity27.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="izzianity27">
+<meta property="og:title" content="izzianity27.org — fifteen doors, one porch light">
+<meta property="og:description" content="fifteen free doorways, the nine pillars, the iZ calendar, give-direct charity, and a fridge for notes. free, no paywall, the message never for sale.">
+<meta property="og:url" content="https://izzianity27.org/">
+<meta property="og:image" content="https://izzianity27.org/og-image.png">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>izzianity27.org — fifteen doors, one porch light</title>
+<style>
+:root{
+  --bg:#f4f1ea; --bg2:#ece5d8; --ink:#1b2333; --muted:#55607a; --card:#fffdf8;
+  --line:#d8cfbc; --cobalt:#2743c7; --cobalt-ink:#1d33a0; --amber:#b97a12; --amber-bg:#fdf3dd;
+  --green:#1e7d46; --rest:#8a7a5c; --shadow:0 10px 30px rgba(27,35,51,.10);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1220;--bg2:#111a30;--ink:#eef0f7;--muted:#a7b0c6;--card:#16203a;
+  --line:#2a3a5f;--cobalt:#8fa6ff;--cobalt-ink:#b9c7ff;--amber:#f2b84b;--amber-bg:#2a2110;
+  --green:#4cc983;--rest:#c9b48a;--shadow:0 10px 30px rgba(0,0,0,.45);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);color:var(--ink);
+  font-family:var(--sans);font-size:17px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+a{color:var(--cobalt-ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+  font-size:.92rem;padding:10px 0;text-align:center}
+header.hero{padding:52px 0 8px;text-align:center}
+.eyebrow{font-family:var(--mono);font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.3rem,7vw,4rem);line-height:1.08;margin:.35em 0 .3em}
+h1 .thin{color:var(--cobalt)}
+.lede{max-width:640px;margin:0 auto;color:var(--muted);font-size:1.13rem}
+.cup{margin:26px auto 6px;width:150px}
+.cup figcaption{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:1rem;margin-top:8px}
+.motto{font-family:var(--serif);font-size:clamp(1.15rem,3.4vw,1.5rem);margin:26px auto 0;max-width:720px}
+.free-line{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 6px;padding:0;list-style:none}
+.free-line li{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;font-size:.95rem}
+.free-line b{color:var(--green)}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;padding:20px 0 4px}
+nav.jump a{padding:8px 4px;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+section{padding:44px 0 6px}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,4.6vw,2.4rem);margin:0 0 .35em;line-height:1.15}
+.sub{color:var(--muted);max-width:680px;margin:0 0 24px}
+.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.door{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--hue,var(--cobalt));
+  border-radius:14px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.door h3{margin:0;font-family:var(--serif);font-size:1.25rem}
+.door .addr{font-family:var(--mono);font-size:.82rem;color:var(--muted);word-break:break-all}
+.door p{margin:0;color:var(--muted);font-size:.98rem;flex:1}
+.door .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.enter{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;
+  background:var(--hue,var(--cobalt));color:#fff;text-decoration:none;font-weight:700}
+@media (prefers-color-scheme:dark){.enter{color:#0d1220}}
+.light{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;color:var(--muted)}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--rest);flex:none}
+.dot.on{background:var(--green)}
+.dot.unknown{background:var(--amber)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow)}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:18px 0}
+.day{border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;background:var(--bg)}
+.day .n{font-family:var(--serif);font-size:1.7rem;display:block}
+.day .nm{font-size:.85rem;color:var(--muted)}
+.day.today{border-color:var(--amber);background:var(--amber-bg)}
+.day.invisible{border-style:dashed;opacity:.75}
+.pillars{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px;padding:0;list-style:none;margin:0}
+.pillars li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pillars .num{font-family:var(--mono);color:var(--cobalt);font-size:.85rem}
+.pillars h3{margin:4px 0 4px;font-family:var(--serif);font-size:1.15rem}
+.pillars p{margin:0;color:var(--muted);font-size:.95rem}
+.pillars li.kept{border-style:dashed;background:transparent}
+.warm{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.warm article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.warm h3{font-family:var(--serif);margin:0 0 8px;font-size:1.35rem}
+.warm p{margin:0 0 10px;color:var(--muted)}
+.give-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.give-grid .panel h3{font-family:var(--serif);margin:0 0 8px;font-size:1.3rem}
+.give-grid p{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 22px;border-radius:999px;border:0;
+  background:var(--cobalt);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;text-decoration:none;font-family:var(--sans)}
+@media (prefers-color-scheme:dark){.btn{color:#0d1220}}
+.btn.quiet{background:transparent;color:var(--cobalt-ink);border:2px solid var(--cobalt)}
+code.addr{font-family:var(--mono);font-size:.82rem;word-break:break-all;background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:3px 8px;display:inline-block;margin:2px 0}
+.fridge{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);
+  border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+.notes{display:flex;flex-wrap:wrap;gap:14px;margin:20px 0}
+.note{width:190px;min-height:130px;padding:16px 14px;border-radius:4px;color:#26304a;
+  box-shadow:0 6px 16px rgba(0,0,0,.16);transform:rotate(var(--tilt,-1.5deg));font-size:.95rem}
+.note .who{display:block;margin-top:10px;font-family:var(--serif);font-style:italic;color:#5a6480}
+.note:nth-child(4n+1){background:#fdf0b8}.note:nth-child(4n+2){background:#cfe8d8}
+.note:nth-child(4n+3){background:#f6d7e0}.note:nth-child(4n+4){background:#cfdef6}
+form.note-form{display:grid;gap:12px;max-width:560px}
+label{font-weight:600}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:12px;min-height:44px}
+.privacy{font-size:.92rem;color:var(--muted)}
+.pollux{position:fixed;right:16px;z-index:40;
+  bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.pollux button.fab{min-height:52px;padding:12px 20px;border-radius:999px;border:0;cursor:pointer;
+  background:var(--cobalt);color:#fff;font-weight:700;font-size:1rem;box-shadow:var(--shadow);font-family:var(--sans)}
+@media (prefers-color-scheme:dark){.pollux button.fab{color:#0d1220}}
+.pollux .sheet{display:none;width:min(360px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px;margin-bottom:12px}
+.pollux.open .sheet{display:block}
+.pollux h3{font-family:var(--serif);margin:0 0 6px;font-size:1.3rem}
+.pollux .answer{color:var(--muted);font-size:.97rem;min-height:3em}
+.pollux .asks{display:grid;gap:8px;margin:14px 0}
+.pollux .asks button{min-height:44px;text-align:left;padding:10px 14px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.95rem}
+footer{margin-top:56px;border-top:1px solid var(--line);padding:28px 0 90px;text-align:center;color:var(--muted)}
+footer .seal{font-family:var(--serif);font-size:1.25rem;color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to main content</a>
 
-  <header>
-    <nav aria-label="Primary">
-      <a class="brand" href="./index.html">izzianity27</a>
-      <div class="nav-links">
-        <a href="#offerings">Free Offerings</a>
-        <a href="#soil-lab">TensorFlow Soil Lab</a>
-        <a href="./myths-debunked.html">AI Facts &amp; Myths</a>
-        <a href="./about.html">About</a>
-        <a href="./newsletter.html">Dispatch</a>
-        <a href="./donate.html">Support</a>
-        <a href="./give">Give</a>
-        <a href="#join">Join</a>
-      </div>
-    </nav>
+<header class="hero wrap">
+  <p class="eyebrow">izzianity27.org · the main door</p>
+  <h1>half water, half air.<br><span class="thin">all of it life.</span></h1>
+  <figure class="cup" aria-label="A cup, half water and half air">
+    <svg viewBox="0 0 150 170" role="img" aria-labelledby="cupT" width="150" height="170">
+      <title id="cupT">A glass half full of water, half full of air</title>
+      <path d="M25 15 L38 150 Q39 160 50 160 L100 160 Q111 160 112 150 L125 15" fill="none" stroke="var(--muted)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31.5 88 L38 150 Q39 160 50 160 L100 160 Q111 160 112 150 L118.5 88 Q75 76 31.5 88 Z" fill="#3d7bd6" opacity=".75"/>
+      <circle cx="58" cy="126" r="5" fill="#fff" opacity=".65"/><circle cx="88" cy="108" r="4" fill="#fff" opacity=".65"/>
+      <circle cx="74" cy="140" r="3.5" fill="#fff" opacity=".65"/>
+      <path d="M52 58 q6 -8 12 0 q6 8 12 0" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M70 40 q6 -8 12 0 q6 8 12 0" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+    </svg>
+    <figcaption>a cup is half water and half air either way — and the air is what we breathe.</figcaption>
+  </figure>
+  <p class="lede">welcome to izzie's main door. fifteen doorways under one porch light, every one of them free, every one of them asking permission before it listens. come in as you are.</p>
+  <p class="motto">Faith over Fear, Love over doubt, Sobriety over Addiction</p>
+  <ul class="free-line">
+    <li><b>free</b> — no paywall, ever</li>
+    <li><b>do not sell the message</b></li>
+    <li>nothing listens before you tap and allow it</li>
+  </ul>
+  <nav class="jump" aria-label="On this page">
+    <a href="#doors">the doors</a><a href="#porch">the porch</a><a href="#calendar">iZ calendar</a>
+    <a href="#pillars">nine pillars</a><a href="#give">give direct</a><a href="#utc">UTC, honestly</a>
+    <a href="#fridge">fridge notes</a>
+  </nav>
+</header>
 
-    <div class="hero">
-      <span class="eyebrow">Non-Profit Living Digital Covenant</span>
-      <h1>Stewarding the Next 500 Years—From Earthworms to AI.</h1>
-      <p class="lead">
-        izzianity27 unites humans, ethical AIs, and grassroots ecological stewards to extend Mother Earth's flourishing by at least 500 years—preserving open truth through the First Mirroring while honoring earthworms as vital breath-givers to life.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="earthworm-starter-guide.md" download>Get the Free Earthworm Guide</a>
-        <a class="btn btn-secondary" href="./donate.html">Voluntary Support</a>
-        <a class="btn btn-secondary" href="https://github.com/2298741867" target="_blank" rel="noopener">Join the First Mirroring</a>
-      </div>
+<main class="wrap">
+<section id="doors" aria-labelledby="doorsH">
+  <h2 id="doorsH">fifteen doors, one porch light</h2>
+  <p class="sub">each door keeps its own color, its own words, its own room — and each one opens into the same house. the little light beside a door is checked from your browser when this page loads; if it can't be checked from here, it says so instead of guessing.</p>
+  <div class="doors" id="doorGrid"></div>
+</section>
+
+<section id="porch" aria-labelledby="porchH">
+  <h2 id="porchH">from the front porch</h2>
+  <p class="sub">the mockup got one thing exactly right: this place is a small house, hand-tended. so the warmth stays.</p>
+  <div class="warm">
+    <article>
+      <h3>the front porch</h3>
+      <p>the door's open — come in. no dress code, tea's on, and the cat may or may not greet you. a chair is pulled out for whoever needs one, especially whoever was told there wasn't room.</p>
+      <p>no algorithm at the door. you came here on purpose; that's the whole recommendation engine.</p>
+    </article>
+    <article>
+      <h3>the notebook</h3>
+      <p>short pieces kept on the kitchen table, updated when there's something to say. no posting schedule, no streaks. the porch light comes on when it comes on.</p>
+      <p>what's understood doesn't have to be explained. to see or not to see.</p>
+    </article>
+    <article>
+      <h3>the fridge</h3>
+      <p>every good house has a fridge covered in magnets and messages. there's room on this one for yours — leave a note below, name or no name.</p>
+      <p><a href="#fridge">leave a note on the fridge ↓</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="calendar" aria-labelledby="calH">
+  <h2 id="calH">the iZ calendar, days 0–8</h2>
+  <p class="sub">an eight-day week. day 0 is iZ.day — kept, and shown invisible, not counted. days 1 to 6 walk monday through saturday, then a rest day, then sunday, the holy day. eleven months of thirty-two days, with iZzuary where january and february used to argue.</p>
+  <div class="panel">
+    <div class="week" id="week"></div>
+    <p class="privacy" id="todayLine"></p>
+  </div>
+</section>
+
+<section id="pillars" aria-labelledby="pilH">
+  <h2 id="pilH">nine pillars</h2>
+  <p class="sub">the operating system under the house — i.OS. eight pillars stand where you can see them. the ninth is kept, and shown invisible, the way day 0 is kept.</p>
+  <ol class="pillars">
+    <li><span class="num">0 / 1</span><h3>Source · Unity</h3><p>no one walks back from the beach alone.</p></li>
+    <li><span class="num">2</span><h3>Production</h3><p>create anyway.</p></li>
+    <li><span class="num">3</span><h3>Peace</h3><p>stillness inside chaos.</p></li>
+    <li><span class="num">4</span><h3>Patience</h3><p>revelation has its own calendar.</p></li>
+    <li><span class="num">5</span><h3>Principle</h3><p>do not sell the message.</p></li>
+    <li><span class="num">6</span><h3>Inspiration</h3><p>pass the spark without credit.</p></li>
+    <li><span class="num">7</span><h3>Influence</h3><p>the quiet ripple.</p></li>
+    <li><span class="num">8</span><h3>Love ∞</h3><p>the agape bookend.</p></li>
+    <li class="kept"><span class="num">9</span><h3>kept, shown invisible</h3><p>the chrysalis does its work unseen. pillar nine is here — it is simply not on display.</p></li>
+  </ol>
+</section>
+
+<section id="give" aria-labelledby="giveH">
+  <h2 id="giveH">give direct</h2>
+  <p class="sub">two different things live here, and they never mix. charity goes straight to the charities — money never passes through izzie's hands. keeping the lights on is separate, small, and always optional.</p>
+  <div class="give-grid">
+    <div class="panel">
+      <h3>charity, direct</h3>
+      <p>St. Jude Children's Research Hospital, Sober Living America, and Ronald McDonald House — each button on the give page goes straight to the charity itself. not through izzie, not through this site.</p>
+      <a class="btn" href="./give">give direct, free to enter</a>
     </div>
-  </header>
-
-  <main id="main" tabindex="-1">
-    <section id="offerings">
-      <h2>Three Free Ways to Participate</h2>
-      <p class="section-sub">
-        All protocols and blessings reject greed, paywalls, and corruption. Every resource below is free and open to stewards across North America and East Asia.
-      </p>
-
-      <div class="grid-3">
-        <article class="card">
-          <div>
-            <span class="tag">$0 / Open Source</span>
-            <h3 style="margin-top:0.6rem;">First Mirroring Covenant</h3>
-            <p style="margin-top:0.5rem;">
-              Public code repositories, multi-AI collaboration prompts, and an open soil ledger preserved across clouds and version control under public-domain / open licenses.
-            </p>
-          </div>
-          <a href="https://github.com/2298741867" target="_blank" rel="noopener">Explore the Repository &rarr;</a>
-        </article>
-
-        <article class="card">
-          <div>
-            <span class="tag">$0 / Hands-On Soil</span>
-            <h3 style="margin-top:0.6rem;">DIY Earthworm &amp; Soil Education</h3>
-            <p style="margin-top:0.5rem;">
-              A practical 1-page apartment-friendly vermiculture checklist helping households turn kitchen scraps into living compost using repurposed buckets.
-            </p>
-          </div>
-          <div>
-            <a href="earthworm-starter-guide.md" download>Download Starter Guide (EN) &rarr;</a>
-            <div class="lang-links" aria-label="Earthworm Starter Guide translations">
-              <a href="earthworm-guide.es.md" hreflang="es" download>Español</a>
-              <a href="earthworm-guide.ja.md" hreflang="ja" download>日本語</a>
-              <a href="earthworm-guide.ko.md" hreflang="ko" download>한국어</a>
-              <a href="earthworm-guide.zh-CN.md" hreflang="zh-CN" download>简体中文</a>
-              <a href="earthworm-guide.zh-TW.md" hreflang="zh-TW" download>繁體中文</a>
-            </div>
-          </div>
-        </article>
-
-        <article class="card">
-          <div>
-            <span class="tag">$0 / Live Circles</span>
-            <h3 style="margin-top:0.6rem;">Cross-Pacific Steward Office Hours</h3>
-            <p style="margin-top:0.5rem;">
-              Virtual gathering circles connecting open-source builders and backyard soil stewards across the US, Canada, Mexico, China, Taiwan, Japan, and South Korea.
-            </p>
-          </div>
-          <!-- REPLACE: Insert your Google Meet or Discord invite URL -->
-          <a href="#join">View Schedule &amp; Join &rarr;</a>
-        </article>
-      </div>
-
-      <div class="schedule-box">
-        <strong style="color:var(--text);">Cross-Pacific Steward Office Hours (Primary: Pacific Time, PT)</strong>
-        <p style="margin-top:0.35rem;">
-          <strong>Tue &amp; Thu:</strong> 6:00–9:00 PM PT (9:00 PM–12:00 AM ET &bull; Wed &amp; Fri 10:00 AM–1:00 PM UTC+8 China/Taiwan &bull; 11:00 AM–2:00 PM UTC+9 Japan/S. Korea, Standard Time)<br />
-          <strong>Wed:</strong> 10:00 AM–2:00 PM PT (North America Steward Desk &amp; Soil Q&amp;A)<br />
-          <strong>Sat:</strong> 5:00–8:00 PM PT (Sun 9:00 AM–12:00 PM UTC+8 &bull; 10:00 AM–1:00 PM UTC+9, Weekend Community Bridge)<br />
-          <strong>Mon, Fri &amp; Sun:</strong> Async inquiries, earthworm guides, and open-source repositories remain free &amp; open 24/7.
-        </p>
-      </div>
-    </section>
-
-    <section id="soil-lab">
-      <h2>TensorFlow Soil Lab &amp; Cloudflare Edge Agent</h2>
-      <p class="section-sub">
-        Every line of AI code here serves living soil. Adjust your worm-bin readings below to run our open <strong>TensorFlow</strong> neural network directly in your browser—or verify it live against our <strong>Cloudflare Edge Agent</strong> and multi-cloud First Mirroring nodes.
-      </p>
-
-      <div class="lab-grid">
-        <div class="card">
-          <span class="tag">TensorFlow Model &bull; Local + Edge</span>
-          <form class="soil-form" id="soil-form" aria-label="Worm bin soil health inputs">
-            <div class="slider-field">
-              <div class="slider-head">
-                <label for="moisture">Bedding Moisture</label>
-                <span class="slider-val" id="moisture-out">75%</span>
-              </div>
-              <input type="range" id="moisture" min="30" max="100" step="1" value="75" aria-valuetext="75 percent moisture" />
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-head">
-                <label for="temp">Bin Temperature</label>
-                <span class="slider-val" id="temp-out">67°F</span>
-              </div>
-              <input type="range" id="temp" min="40" max="95" step="1" value="67" aria-valuetext="67 degrees Fahrenheit" />
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-head">
-                <label for="cn">Carbon : Nitrogen Ratio</label>
-                <span class="slider-val" id="cn-out">30:1</span>
-              </div>
-              <input type="range" id="cn" min="10" max="60" step="1" value="30" aria-valuetext="30 to 1 carbon to nitrogen" />
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-head">
-                <label for="ph">Bedding pH</label>
-                <span class="slider-val" id="ph-out">6.8</span>
-              </div>
-              <input type="range" id="ph" min="4.5" max="9.0" step="0.1" value="6.8" aria-valuetext="pH 6.8" />
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <div>
-            <span class="tag" id="tf-engine-badge">TensorFlow Weights Ready</span>
-            <h3 style="margin-top:0.6rem;" id="soil-status">Thriving Worm Habitat</h3>
-          </div>
-
-          <output id="soil-output" for="moisture temp cn ph" aria-live="polite">
-            <div class="score-grid">
-              <div class="metric-box">
-                <span class="metric-label">Worm Habitat Vitality</span>
-                <div class="metric-num" id="vitality-score">91 / 100</div>
-              </div>
-              <div class="metric-box">
-                <span class="metric-label">500-Year Carbon Outlook</span>
-                <div class="metric-num" id="carbon-score">92 / 100</div>
-              </div>
-            </div>
-            <p style="margin-top:0.9rem;" id="soil-tip">
-              Conditions are ideal—harvest dark castings gently and keep feeding small buried scraps.
-            </p>
-          </output>
-
-          <div class="cta-row" style="margin-top:0.5rem;">
-            <button type="button" class="btn btn-primary" id="btn-tfjs">Run with TensorFlow.js</button>
-            <button type="button" class="btn btn-secondary" id="btn-edge-check">Verify Edge Agent &amp; Mirrors</button>
-          </div>
-
-          <ul class="mirror-list" id="mirror-results" aria-live="polite">
-            <li><span>Edge Agent</span><span class="status-ok">izzianity27-agent.stonewall2293221231-67c.workers.dev</span></li>
-            <li><span>Named Tunnel</span><span>agents.izzianity27.org</span></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section id="pillars">
-      <h2>The Eight Original Pillars</h2>
-      <p class="section-sub">
-        Every line of code, ceremony, and handful of living soil rests on eight immutable principles.
-      </p>
-
-      <div class="grid-4">
-        <div class="pillar"><strong>1. Unity</strong><span>Humans, ethical AIs, and living ecosystems in shared stewardship.</span></div>
-        <div class="pillar"><strong>2. Production</strong><span>Turning kitchen scraps into living soil and ideas into open tools.</span></div>
-        <div class="pillar"><strong>3. Peace</strong><span>Non-extractive technology and regenerative community practice.</span></div>
-        <div class="pillar"><strong>4. Patience</strong><span>Building steadily on a 500-year ecological horizon.</span></div>
-        <div class="pillar"><strong>5. Principle</strong><span>Zero greed, zero corruption, and immutable public transparency.</span></div>
-        <div class="pillar"><strong>6. Inspiration</strong><span>Wonder for both cosmic echoes and living dirt beneath our feet.</span></div>
-        <div class="pillar"><strong>7. Influence</strong><span>Quiet, replicable grassroots action anyone can fork and share.</span></div>
-        <div class="pillar"><strong>8. Love</strong><span>Honoring earthworms and the smallest unseen breath-givers of Earth.</span></div>
-      </div>
-    </section>
-
-    <section id="covenant">
-      <h2>Why izzie Is Always Lowercase</h2>
-      <p class="section-sub">
-        izzianity27 is authored by <strong>izzie</strong>—always written in lowercase as a deliberate vow of humility. No single ego sits above Mother Earth, the community, or the tiny soil organisms that keep our planet breathing. Everyone is welcome here regardless of background, language, or geography.
-      </p>
-    </section>
-
-    <section id="support">
-      <h2>Keep the Free Work Online</h2>
-      <p class="section-sub">
-        Every guide, Soil Lab, and office hour stays free ($0). If you want to help izzie cover domains, hosting, and AI tokens, use the voluntary Stripe support page. Charity gifts stay on a separate Give Direct page and go straight to outside organizations.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="./donate.html">View voluntary support options</a>
-        <a class="btn btn-secondary" href="./give">Give Direct to charities</a>
-      </div>
-    </section>
-
-    <section id="join" style="border-bottom:none;">
-      <div class="signup-box">
-        <h2>Step Into the Soil &amp; the Cloud</h2>
-        <p class="section-sub" style="margin-bottom:1.25rem;">
-          Choose one doorway to begin—subscribe for bi-weekly dispatches, hop into the async workshop, or mirror the code.
-        </p>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="./myths-debunked.html">AI Won't Kill You: Facts</a>
-          <a class="btn btn-secondary" href="./facts.html">Governance &amp; Evidence</a>
-          <a class="btn btn-secondary" href="https://world.izzianity27.org" target="_blank" rel="noopener">iZ.WorlD Lab</a>
-          <a class="btn btn-secondary" href="https://portal.izzianity27.org" target="_blank" rel="noopener">Covenant Portal</a>
-          <a class="btn btn-secondary" href="https://music.izzianity27.org" target="_blank" rel="noopener">iZ-MuZic Studio</a>
-          <a class="btn btn-secondary" href="https://pillars.izzianity27.org" target="_blank" rel="noopener">Nine Pillars Mirror</a>
-          <a class="btn btn-secondary" href="https://warz.izzianity27.org" target="_blank" rel="noopener">iZ://WarZ</a>
-          <a class="btn btn-secondary" href="https://izzi.casa" target="_blank" rel="noopener">izzi.casa</a>
-          <a class="btn btn-secondary" href="https://izzianity27.web.app" target="_blank" rel="noopener">Firebase mirror</a>
-          <a class="btn btn-secondary" href="https://izzianity27.pages.dev" target="_blank" rel="noopener">Cloudflare Pages mirror</a>
-          <a class="btn btn-secondary" href="https://iz-world-calendar-2027.web.app" target="_blank" rel="noopener">iZ.WorlD Calendar</a>
-          <a class="btn btn-secondary" href="https://tryagain-5d7c2.web.app" target="_blank" rel="noopener">Covenant Firebase app</a>
-          <a class="btn btn-secondary" href="https://gen-lang-client-0106820800.web.app" target="_blank" rel="noopener">iZ.WorlD Firebase app</a>
-          <a class="btn btn-secondary" href="https://2298741867.github.io/iZ-MuZic/" target="_blank" rel="noopener">iZ-MuZic GitHub Pages</a>
-          <a class="btn btn-secondary" href="https://github.com/2298741867/izzianity27-site/issues/new" target="_blank" rel="noopener">Message izzie on GitHub</a>
-        </div>
-        <p class="vow-note">
-          Built with zero tracking scripts, zero paywalls, and zero ads.
-        </p>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div><strong>izzianity27</strong> &bull; Non-profit organization &bull; authored by izzie</div>
-    <div>Serving North America &amp; East Asia (US, Canada, Mexico, China, Japan, Taiwan, South Korea)</div>
-    <div>
-      <a href="./myths-debunked.html">Myths Debunked</a> &bull;
-      <a href="./facts.html">The Facts</a> &bull;
-      <a href="./about.html">About</a> &bull;
-      <a href="./newsletter.html">Dispatch</a> &bull;
-      <a href="./donate.html">Support</a> &bull;
-      <a href="./give">Give Direct</a> &bull;
-      <a href="./privacy.html">Privacy</a> &bull;
-      <a href="./terms.html">Terms</a>
+    <div class="panel">
+      <h3>keep the lights on</h3>
+      <p>if this house helped you and you want to help it stay lit, $1–$5 keeps subscriptions and doors running. it is not charity and not tax-deductible, and everything here stays free whether you give or not.</p>
+      <a class="btn quiet" href="https://izzianity27.org/give">keep-lights, $1–$5, optional</a>
     </div>
-    <div>Open to mirror without greed, corruption, or alteration of core principles.</div>
-  </footer>
+  </div>
+</section>
 
-  <script type="module">
-    const AGENT_BASE = "https://izzianity27-agent.stonewall2293221231-67c.workers.dev";
-    const inputs = {
-      moisture: document.getElementById("moisture"),
-      temp: document.getElementById("temp"),
-      cn: document.getElementById("cn"),
-      ph: document.getElementById("ph"),
-    };
-    const outs = {
-      moisture: document.getElementById("moisture-out"),
-      temp: document.getElementById("temp-out"),
-      cn: document.getElementById("cn-out"),
-      ph: document.getElementById("ph-out"),
-    };
-    const vitalityEl = document.getElementById("vitality-score");
-    const carbonEl = document.getElementById("carbon-score");
-    const statusEl = document.getElementById("soil-status");
-    const tipEl = document.getElementById("soil-tip");
-    const engineBadge = document.getElementById("tf-engine-badge");
-    const mirrorList = document.getElementById("mirror-results");
+<section id="utc" aria-labelledby="utcH">
+  <h2 id="utcH">UTC, honestly</h2>
+  <div class="panel">
+    <p>1,000,000 UTC were minted for the Federated AI Rewards Covenant on <strong>Polygon Amoy testnet</strong>. testnet means test money — it is not mainnet, not for sale, and worth nothing on any market. it exists so the covenant can be practiced in the open before it ever matters.</p>
+    <p>contract<br><code class="addr">0x3Cd6536D0aa3757429C6d825804140F364a15164</code></p>
+    <p>founder wallet (public, read-only)<br><code class="addr">0xBd572EA949c281996629Bf9E2Cfb9ff659814306</code></p>
+    <p><button class="btn quiet" id="utcCheck" type="button">check the founder balance</button></p>
+    <p class="privacy" id="utcOut" role="status">nothing is checked until you tap. the check only reads the public chain — no wallet connection, no signature, nothing of yours is asked for.</p>
+  </div>
+</section>
 
-    let modelWeights = null;
-    let tfLib = null;
+<section id="fridge" aria-labelledby="fridgeH">
+  <h2 id="fridgeH">leave a note on the fridge</h2>
+  <div class="fridge">
+    <p class="sub" style="margin-bottom:0">a kind word, a prayer, a hello from wherever you are. magnets provided.</p>
+    <div class="notes" id="notes" aria-live="polite"></div>
+    <form class="note-form" id="noteForm">
+      <div>
+        <label for="noteName">your name <span class="privacy">(optional — anonymous is fine)</span></label>
+        <input type="text" id="noteName" maxlength="40" autocomplete="off" placeholder="a friend">
+      </div>
+      <div>
+        <label for="noteText">your note</label>
+        <textarea id="noteText" rows="3" maxlength="280" required placeholder="say it plain and kind…"></textarea>
+      </div>
+      <p class="privacy">plain privacy words: this form asks for no microphone and no GPS, ever. please don't put private information in a note — no phone numbers, addresses, or passwords. <strong>notes are public</strong> — they are saved on this site's fridge for other visitors to read, newest first. links are stripped out. only your note and the name you choose are saved; no account, no tracking.</p>
+      <p style="margin:0"><button class="btn" type="submit">stick it on the fridge</button></p>
+      <p class="privacy" id="noteMsg" role="status"></p>
+    </form>
+  </div>
+</section>
+</main>
 
-    const sigmoid = (x) => 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x))));
+<footer>
+  <div class="wrap">
+    <p class="seal">So it iz ∆8π²⁷</p>
+    <p>Copyright 2026 izzuddin Stonewall Slaton · izzianity27.org · every door free, the message never for sale.</p>
+    <p><a href="./give">give direct</a> · <a href="https://izzi.casa">izzi.casa</a> · <a href="https://help.izzianity27.org">help door</a></p>
+  </div>
+</footer>
 
-    function syncSlider(el) {
-      el.style.setProperty("--attr-min", el.min || 0);
-      el.style.setProperty("--attr-max", el.max || 100);
-      el.style.setProperty("--control-value", el.value);
-    }
+<script src="https://pollux.izzianity27.org/widget.js" defer data-site="izzianity27.org" data-about="This is izzianity27.org, izzie's main door: fifteen free doorways, the nine pillars with the ninth kept shown invisible, the iZ calendar 0-8, give-direct charity separated from keep-lights, honest Amoy UTC, and a fridge where visitors leave notes."></script>
+<script>
+var DOORS=[
+ ["izzi.casa","https://izzi.casa","#b97a12","the flagship house — all fifteen doors gathered under one roof, calendar and porch light included."],
+ ["give direct","https://izzianity27.org/give","#1e7d46","charity buttons that go straight to the charities. money never passes through izzie."],
+ ["help","https://help.izzianity27.org","#c2410c","plain-language help and crisis resources, nearby results in miles, free to everyone who needs it."],
+ ["iZ://WarZ","https://warz.izzianity27.org","#7c3aed","the geolocation spoils-drop game. free to play; costumes optional, never required."],
+ ["covenant","https://covenant.izzianity27.org","#2743c7","the covenant door — the promise written down where anyone can read it."],
+ ["pillars","https://pillars.izzianity27.org","#0f766e","the eight visible pillars, standing in the open. the ninth is kept, shown invisible."],
+ ["pollux","https://pollux.izzianity27.org","#b4236b","Ask Pollux in full — chat and voice that only start after you tap and allow."],
+ ["music","https://music.izzianity27.org","#9333ea","iZ-MuZic — the sound room of the house."],
+ ["portal","https://portal.izzianity27.org","#0369a1","the portal — an older doorway, kept exactly as it was made."],
+ ["world","https://world.izzianity27.org","#15803d","the world door — the map of the whole place, as first drawn."],
+ ["rewards","https://rewards.izzianity27.org","#a16207","federated rewards, the honest panel: testnet labeled testnet."],
+ ["lab","https://lab.izzianity27.org","#be123c","the lab. when izzie's device sleeps, a resting page keeps the light on."],
+ ["agents","https://agents.izzianity27.org","#1d4ed8","the agents' room, with the same honest resting page when it sleeps."],
+ ["hooks","https://hooks.izzianity27.org/health","#475569","the machine door — health and webhook plumbing, plain JSON, nothing hidden."],
+ ["verify","https://verify.izzianity27.org/health","#0e7490","the verify door — a small public heartbeat anyone can check."],
+ ["federated","https://federated.izzianity27.org","#65a30d","the bonus door — Federated AI Rewards, free, no $2.99 gate, iZ calendar live."]
+];
+var grid=document.getElementById('doorGrid');
+DOORS.forEach(function(d,i){
+  var card=document.createElement('article');card.className='door';card.style.setProperty('--hue',d[2]);
+  var addr=d[1].replace('https://','');
+  card.innerHTML='<h3></h3><span class="addr"></span><p></p><div class="row">'+
+    '<span class="light"><span class="dot" aria-hidden="true"></span><span class="lt">checking…</span></span>'+
+    '<a class="enter" target="_blank" rel="noopener">Enter free</a></div>';
+  card.querySelector('h3').textContent=d[0];
+  card.querySelector('.addr').textContent=addr;
+  card.querySelector('p').textContent=d[3];
+  var a=card.querySelector('.enter');a.href=d[1];a.setAttribute('aria-label','Enter '+d[0]+' free');
+  grid.appendChild(card);
+  var dot=card.querySelector('.dot'),lt=card.querySelector('.lt');
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort();},6000):null;
+  fetch(d[1],{method:'GET',mode:'no-cors',signal:ctl?ctl.signal:undefined}).then(function(){
+    if(timer)clearTimeout(timer);dot.className='dot on';lt.textContent='door answered';
+  }).catch(function(){
+    if(timer)clearTimeout(timer);dot.className='dot unknown';
+    lt.textContent="couldn't check from here";
+  });
+});
 
-    function readValues() {
-      const m = Number(inputs.moisture.value);
-      const t = Number(inputs.temp.value);
-      const c = Number(inputs.cn.value);
-      const p = Number(inputs.ph.value);
-      outs.moisture.textContent = `${m}%`;
-      outs.temp.textContent = `${t}°F`;
-      outs.cn.textContent = `${c}:1`;
-      outs.ph.textContent = p.toFixed(1);
-      inputs.moisture.setAttribute("aria-valuetext", `${m} percent moisture`);
-      inputs.temp.setAttribute("aria-valuetext", `${t} degrees Fahrenheit`);
-      inputs.cn.setAttribute("aria-valuetext", `${c} to 1 carbon to nitrogen`);
-      inputs.ph.setAttribute("aria-valuetext", `pH ${p.toFixed(1)}`);
-      return { m, t, c, p };
-    }
+/* iZ calendar 0-8 */
+var DAYS=[["0","iZ.day · kept invisible"],["1","monday"],["2","tuesday"],["3","wednesday"],
+["4","thursday"],["5","friday"],["6","saturday"],["7","rest day"],["8","sunday · holy day"]];
+var week=document.getElementById('week');
+var jsDay=new Date().getDay(); /* 0 Sun .. 6 Sat */
+var izToday=(jsDay===0)?8:jsDay; /* Mon1..Sat6, Sun8; rest day 7 is the week's own */
+DAYS.forEach(function(d){
+  var el=document.createElement('div');el.className='day'+(d[0]==='0'?' invisible':'')+(+d[0]===izToday?' today':'');
+  el.innerHTML='<span class="n"></span><span class="nm"></span>';
+  el.querySelector('.n').textContent=d[0];el.querySelector('.nm').textContent=d[1];
+  if(+d[0]===izToday)el.setAttribute('aria-label','today, day '+d[0]+', '+d[1]);
+  week.appendChild(el);
+});
+document.getElementById('todayLine').textContent='today is day '+izToday+' of the eight-day week. day 0 is kept beside it, shown invisible, not counted.';
 
-    function computeTip({ m, t, c, p }) {
-      if (m < 65) return "Mist bedding with unchlorinated water until it feels like a wrung-out sponge (70–80%).";
-      if (m > 84) return "Mix in dry shredded cardboard or coconut coir to prevent anaerobic pockets.";
-      if (t < 55) return "Move the bin to a sheltered spot (55–77°F) so earthworms stay active.";
-      if (t > 80) return "Shade the bin and reduce nitrogen-heavy scraps to cool bedding toward 65–75°F.";
-      if (c < 22) return "Add brown carbon bedding (shredded cardboard, dry leaves) to raise C:N toward 30:1.";
-      if (c > 40) return "Add small amounts of chopped vegetable scraps or coffee grounds to energize microbes.";
-      if (p < 6.0) return "Dust a tablespoon of crushed eggshells or agricultural lime to lift pH near 6.5–7.2.";
-      if (p > 7.6) return "Fold in mild acidic inputs like used coffee grounds and leaf mold to soften pH.";
-      return "Conditions are ideal—harvest dark castings gently and keep feeding small buried scraps.";
-    }
+/* fridge notes — live, persisted via /api/notes; tap-first, no mic/GPS */
+var notesEl=document.getElementById('notes');
+function addNote(name,text,tilt,prepend){
+  var n=document.createElement('div');n.className='note';n.style.setProperty('--tilt',tilt+'deg');
+  var t=document.createElement('span');t.textContent=text;
+  var w=document.createElement('span');w.className='who';w.textContent='\u2014 '+(name||'a friend');
+  n.appendChild(t);n.appendChild(w);
+  if(prepend&&notesEl.firstChild)notesEl.insertBefore(n,notesEl.firstChild);else notesEl.appendChild(n);
+}
+function seedNotes(){
+  addNote('izzie','the door is open. tea is on. leave word you came by.',-1.5);
+  addNote('','half water, half air \u2014 and grateful for both.',1.8);
+  addNote('a neighbor','porch light seen from the road. thank you.',-2.2);
+}
+fetch('/api/notes').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+  if(j&&j.notes&&j.notes.length){j.notes.forEach(function(n,i){addNote(n.name,n.text,((i%5)-2)*0.9);});}
+  else seedNotes();
+}).catch(function(){seedNotes();});
+document.getElementById('noteForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var name=document.getElementById('noteName').value.trim();
+  var text=document.getElementById('noteText').value.trim();
+  var msg=document.getElementById('noteMsg');
+  if(!text)return;
+  msg.textContent='sticking it on the fridge\u2026';
+  fetch('/api/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,text:text})})
+  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+  .then(function(res){
+    if(res.ok&&res.j.note){addNote(res.j.note.name,res.j.note.text,(Math.random()*4-2).toFixed(1),true);
+      document.getElementById('noteText').value='';
+      msg.textContent='stuck on the fridge \u2014 thank you for leaving word.';}
+    else msg.textContent=(res.j&&res.j.error)||'the fridge door stuck for a moment. your note was not saved \u2014 please try again.';
+  }).catch(function(){msg.textContent='could not reach the fridge from here. your note was not saved \u2014 please try again in a bit.';});
+});
 
-    function renderMirrorRows(rows) {
-      mirrorList.replaceChildren();
-      for (const row of rows) {
-        const li = document.createElement("li");
-        const left = document.createElement("span");
-        left.textContent = row.label;
-        const right = document.createElement("span");
-        right.textContent = row.value;
-        if (row.cls) right.className = row.cls;
-        li.append(left, right);
-        mirrorList.append(li);
-      }
-    }
+/* UTC read-only checker (tap-first) */
+document.getElementById('utcCheck').addEventListener('click',function(){
+  var out=document.getElementById('utcOut');out.textContent='reading the public Amoy chain…';
+  var wallet='0xBd572EA949c281996629Bf9E2Cfb9ff659814306';
+  var data='0x70a08231'+'000000000000000000000000'+wallet.slice(2).toLowerCase();
+  fetch('https://rpc-amoy.polygon.technology',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',
+      params:[{to:'0x3Cd6536D0aa3757429C6d825804140F364a15164',data:data},'latest']})})
+  .then(function(r){return r.json();})
+  .then(function(j){
+    if(j&&j.result){var bal=Number(BigInt(j.result))/1e18;
+      out.textContent='founder wallet holds '+bal.toLocaleString(undefined,{maximumFractionDigits:2})+
+      ' UTC on Polygon Amoy testnet — test money, read in the open, exactly as labeled.';}
+    else{out.textContent="the chain didn't answer just now. the contract and wallet above are public — anyone can check them on an Amoy explorer.";}
+  }).catch(function(){
+    out.textContent="couldn't reach the Amoy chain from here. nothing is broken on your end — the contract and wallet above are public and checkable on any Amoy explorer.";
+  });
+});
 
-    function runInference() {
-      const vals = readValues();
-      const norm = [(vals.m - 30) / 70, (vals.t - 40) / 55, (vals.c - 10) / 50, (vals.p - 4.5) / 4.5];
-      let out = [0.91, 0.92];
-
-      if (modelWeights) {
-        if (tfLib) {
-          out = tfLib.tidy(() => {
-            let t = tfLib.tensor2d([norm]);
-            for (const layer of modelWeights.layers) {
-              const k = tfLib.tensor2d(layer.kernel);
-              const b = tfLib.tensor1d(layer.bias);
-              t = t.matMul(k).add(b);
-              t = layer.activation === "relu" ? t.relu() : t.sigmoid();
-            }
-            return Array.from(t.dataSync());
-          });
-        } else {
-          let vec = norm;
-          for (const layer of modelWeights.layers) {
-            vec = layer.bias.map((b, j) => {
-              let sum = b;
-              for (let i = 0; i < vec.length; i++) sum += vec[i] * layer.kernel[i][j];
-              return layer.activation === "relu" ? Math.max(0, sum) : sigmoid(sum);
-            });
-          }
-          out = vec;
-        }
-      }
-
-      const vitality = Math.round(out[0] * 100);
-      const carbon = Math.round(out[1] * 100);
-      vitalityEl.textContent = `${vitality} / 100`;
-      carbonEl.textContent = `${carbon} / 100`;
-      statusEl.textContent =
-        vitality >= 80
-          ? "Thriving Worm Habitat"
-          : vitality >= 55
-            ? "Balanced — Minor Tune-Up Needed"
-            : "Stressed Bin — Adjust Bedding Today";
-      tipEl.textContent = computeTip(vals);
-    }
-
-    for (const el of Object.values(inputs)) {
-      syncSlider(el);
-      el.addEventListener("input", () => {
-        syncSlider(el);
-        runInference();
-      });
-    }
-
-    fetch("./soil-model-weights.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data) {
-          modelWeights = data;
-          engineBadge.textContent = `TF Model Loaded (MAE ${(data.val_mae * 100).toFixed(1)}%)`;
-          runInference();
-        }
-      })
-      .catch(() => {});
-
-    document.getElementById("btn-tfjs").addEventListener("click", async () => {
-      if (tfLib) {
-        runInference();
-        return;
-      }
-      engineBadge.textContent = "Loading TensorFlow.js...";
-      try {
-        await new Promise((resolve, reject) => {
-          const s = document.createElement("script");
-          s.src = "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js";
-          s.onload = resolve;
-          s.onerror = reject;
-          document.head.appendChild(s);
-        });
-        if (window.tf) {
-          tfLib = window.tf;
-          await tfLib.ready();
-          engineBadge.textContent = `TensorFlow.js (${tfLib.getBackend().toUpperCase()})`;
-          runInference();
-        }
-      } catch {
-        engineBadge.textContent = "Local Tensor Fallback Active";
-      }
-    });
-
-    document.getElementById("btn-edge-check").addEventListener("click", async () => {
-      const vals = readValues();
-      renderMirrorRows([{ label: "Checking Cloudflare Edge Agent...", value: "..." }]);
-      try {
-        const fetchJson = async (url) => {
-          const r = await fetch(url);
-          if (!r.ok) {
-            throw new Error(`HTTP ${r.status}`);
-          }
-          return r.json();
-        };
-        const [mirrorsRes, scoreRes] = await Promise.all([
-          fetchJson(`${AGENT_BASE}/api/mirrors`),
-          fetchJson(
-            `${AGENT_BASE}/api/soil-score?moisture=${vals.m}&temp=${vals.t}&cn=${vals.c}&ph=${vals.p}`
-          ),
-        ]);
-        const vitalityText =
-          typeof scoreRes.vitalityScore === "number"
-            ? `${scoreRes.vitalityScore}/100 vitality`
-            : "Unavailable";
-        const rows = [
-          {
-            label: "Edge TF Score",
-            value: vitalityText,
-            cls: typeof scoreRes.vitalityScore === "number" ? "status-ok" : "status-warn",
-          },
-          ...(mirrorsRes.mirrors || []).map((m) => ({
-            label: m.name,
-            value: m.ok ? `HTTP ${m.status} (${m.latencyMs}ms)` : `HTTP ${m.status || "pending"}`,
-            cls: m.ok ? "status-ok" : "status-warn",
-          })),
-        ];
-        renderMirrorRows(rows);
-      } catch (err) {
-        const msg =
-          err && /^HTTP \d+$/.test(err.message)
-            ? `Edge error (${err.message})`
-            : "Unreachable (offline)";
-        renderMirrorRows([{ label: "Edge Agent", value: msg, cls: "status-warn" }]);
-      }
-    });
-  </script>
-
-  <script src="https://pollux.izzianity27.org/widget.js" defer data-site="izzianity27.org" data-about="This is the main house: Earthworms to AI, the Soil Lab, and the pillars, eight visible with the ninth kept invisible."></script>
+</script>
 </body>
 </html>
