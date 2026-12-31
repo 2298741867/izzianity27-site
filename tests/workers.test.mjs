@@ -103,6 +103,9 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
     assert.ok(js.includes("Turn on microphone for Live Talk?"));
     assert.ok(js.includes("Share your screen with Pollux?"));
     assert.ok(js.includes("text/event-stream"));
+    assert.ok(js.includes("instantAnswer"));
+    assert.ok(js.includes("Pollux is still thinking"));
+    assert.ok(js.includes("stream: useStream"));
     assert.ok(js.includes("iz-world-calendar-2027"));
     assert.ok(js.includes("tryagain-5d7c2"));
     assert.ok(js.includes("2298741867"));
@@ -222,6 +225,13 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
       "https://izzianity27.org",
       "https://izzi.casa",
       "https://iz-world-calendar-2027.web.app",
+      "https://www.izzi.casa",
+      "https://help.izzianity27.org",
+      "https://warz.izzianity27.org",
+      "https://lab.izzianity27.org",
+      "https://agents.izzianity27.org",
+      "https://federated.izzianity27.org",
+      "https://federated-ai-rewards-covenant-28.ai.studio",
     ]) {
       const allowed = await polluxWorker.fetch(
         new Request("https://pollux.izzianity27.org/api/chat", {
@@ -243,6 +253,42 @@ describe("Cloudflare Worker: izzianity27-pollux", () => {
       {}
     );
     assert.equal(blocked.status, 403);
+  });
+
+  it("retries brief Gemini 429s and caches repeat common questions", async () => {
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      if (calls === 1) return new Response("rate limited", { status: 429 });
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: "Fast answer." }] } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+    try {
+      const ask = () =>
+        polluxWorker.fetch(
+          new Request("https://pollux.izzianity27.org/api/chat", {
+            method: "POST",
+            headers: { Origin: "https://federated.izzianity27.org", "Content-Type": "application/json" },
+            body: JSON.stringify({ message: "How does the multi-cloud setup work?", pageUrl: "https://federated.izzianity27.org/" }),
+          }),
+          { GEMINI_API_KEY: "test-key" }
+        );
+      const first = await ask();
+      assert.equal(first.status, 200);
+      assert.equal((await first.json()).reply, "Fast answer.");
+      assert.equal(calls, 2);
+      const second = await ask();
+      assert.equal(second.status, 200);
+      const secondData = await second.json();
+      assert.equal(secondData.reply, "Fast answer.");
+      assert.equal(secondData.cached, true);
+      assert.equal(calls, 2);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
 

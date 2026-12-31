@@ -41,6 +41,8 @@ const ALLOWED_ORIGINS = new Set([
   "https://hooks.izzianity27.org",
   "https://rewards.izzianity27.org",
   "https://verify.izzianity27.org",
+  "https://federated.izzianity27.org",
+  "https://federated-ai-rewards-covenant-28.ai.studio",
 ]);
 
 const MAX_SCREEN_IMAGE_B64_CHARS = 1_500_000;
@@ -91,6 +93,31 @@ Live Mode & Screen Share rules:
 
 const MAX_RATE_BUCKETS = 2000;
 const rateBuckets = new Map();
+
+// Short-lived in-isolate cache for repeated common questions (chip taps).
+// Keeps repeat answers instant and spares Gemini quota (upstream 429s were
+// leaving visitors with no answer). Only history-free, screen-free asks.
+const ANSWER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const ANSWER_CACHE_MAX = 200;
+const answerCache = new Map();
+function answerCacheKey(message, pageUrl) {
+  let host = "";
+  try { const u = new URL(pageUrl || ""); host = u.hostname + u.pathname.replace(/\/+$/, ""); } catch {}
+  return host + "|" + message.toLowerCase().replace(/\s+/g, " ").trim();
+}
+function getCachedAnswer(key) {
+  const hit = answerCache.get(key);
+  if (!hit) return "";
+  if (Date.now() > hit.expiresAt) { answerCache.delete(key); return ""; }
+  return hit.reply;
+}
+function setCachedAnswer(key, reply) {
+  if (!key || !reply) return;
+  if (answerCache.size >= ANSWER_CACHE_MAX) {
+    for (const k of answerCache.keys()) { answerCache.delete(k); if (answerCache.size < ANSWER_CACHE_MAX) break; }
+  }
+  answerCache.set(key, { reply, expiresAt: Date.now() + ANSWER_CACHE_TTL_MS });
+}
 
 export function checkRateLimit(ip, nowMs = Date.now()) {
   const key = ip || "unknown";
@@ -951,6 +978,40 @@ const WIDGET_JS = `(() => {
     return div;
   }
 
+
+  function instantAnswer(question) {
+    var q = " " + question.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    function has() { for (var i = 0; i < arguments.length; i++) if (q.indexOf(arguments[i]) !== -1) return true; return false; }
+    if (has("multi cloud", "multicloud", "architecture underneath", "how does the cloud")) {
+      return "Think of it like one house with many doors, each room built by whoever does that job best. Cloudflare stands at the front doors so every site loads fast and safe, GitHub holds the open-source blueprints (Apache 2.0) and runs the tests, and Google/Firebase powers some of the interactive apps. izzie's own device answers through a tunnel for the lab and agents, and when it sleeps those doors rest honestly instead of breaking. If one cloud naps, the others keep the lights on — and every door stays free. Ask me about any single door and I will walk you through it.";
+    }
+    if (has("whole ecosystem", "ecosystem fit", "how does everything fit", "all the sites", "fifteen doors", "15 doors")) {
+      return "izzi.casa is the front porch: one house, fifteen free doors, and each site keeps its own identity instead of being blended into one. Help is plain-words food, housing, crisis and jobs help; Give Direct sends charity straight to St. Jude, Sober Living America and Ronald McDonald House; WarZ is the free location game; music, portal, world, pillars, covenant, lab and agents each do their own job. Underneath, Cloudflare, GitHub and Google share the work so no single company can lock the doors. Tap any door on izzi.casa, or ask me what one of them does.";
+    }
+    if (has("keep lights", "where does my gift", "where does the money", "charity vs", "give direct")) {
+      return "Two separate doors, never mixed. Give Direct charity buttons pay St. Jude, Sober Living America and Ronald McDonald House directly — that money never passes through izzie. The keep-lights door is different: small voluntary support for the site costs themselves, clearly labeled, and never required. The message is never sold and every guide stays free.";
+    }
+    if (has("how do i play warz", "play warz", "gps asked", "when is my gps", "locate me")) {
+      return "WarZ is free: join with a callsign, tap Locate me only when you are ready, and claim the spoils drops near you. Your GPS is never asked for before that tap and your browser permission, and costumes are optional extras — playing costs nothing. If no other players are nearby, solo rivals appear so the game still works.";
+    }
+    if (has("food or housing", "help near me", "find food", "find housing", "crisis")) {
+      return "On the Help doorway, tap Use my location and allow it only if you want nearby results — a ZIP code works too, and nothing is asked before your tap. You will see food, housing, jobs and crisis resources in plain words, all free. In crisis right now, call or text 988 any time; for local help with food, housing or bills, dial 2-1-1.";
+    }
+    if (has("resting sometimes", "why is it resting", "what is the lab", "what do the agents do", "agents gateway")) {
+      return "The lab and the agents live on izzie's own device, reached through a Cloudflare tunnel. When the device sleeps, a resting page answers instead — resting is honest, not broken, and it wakes back up on its own. Faith over Fear, Love over doubt, Sobriety over Addiction. Ask Pollux works even while those doors rest, so ask me anything about them.";
+    }
+    if (has("calendar 0 8", "calendar 0-8", "iz calendar", "day 0")) {
+      return "The iZ Calendar counts 0 to 8: day 0 is iZ.day, kept invisible and not counted, then visible days 1 to 6 (Monday to Saturday), 7 is Rest Day and 8 is Sunday, the Holy Day — an eight-day week, never nine. The year runs 11 months of 32 days, with iZzuary in place of January and February.";
+    }
+    if (has("soil lab", "earthworms to ai", "earthworm")) {
+      return "Earthworms to AI is the main house idea: the smallest unseen workers hold the ground together, and the same care scales up to AI that helps people. In the Soil Lab you move four sliders — moisture, temperature, C:N ratio and pH — and watch vitality and carbon scores change right in your browser. Nothing to install and nothing to pay.";
+    }
+    if (has("how does this site work", "how does this page work", "how does this portal work", "how does this help page work", "what is this site", "what is on izzianity27", "how does it work")) {
+      return activeGuide.greeting.replace(/^Hi! I'm Pollux\. ?/, "");
+    }
+    return "";
+  }
+
   async function sendQuestion(question) {
     const clean = question.trim();
     if (!clean || sendBtn.disabled) return;
@@ -959,15 +1020,37 @@ const WIDGET_JS = `(() => {
     input.value = "";
     sendBtn.disabled = true;
     const screenImage = captureScreenFrame();
+    // Instant local answer for the common guide questions: visible in
+    // well under a second, no network wait, no Gemini quota spent.
+    const local = screenImage ? "" : instantAnswer(clean);
+    if (local) {
+      const localMsg = addMessage(local, false);
+      log.scrollTop = log.scrollHeight;
+      history.push({ role: "user", text: clean }, { role: "model", text: local });
+      speakText(local);
+      sendBtn.disabled = false;
+      input.focus();
+      return;
+    }
     const thinking = addMessage(
       screenImage
         ? "Pollux is looking at your shared screen..."
-        : liveMode
-          ? "Pollux Live connecting..."
-          : "Pollux is thinking...",
+        : "Pollux is thinking...",
       false
     );
-    try {
+    log.scrollTop = log.scrollHeight;
+    // Never a silent wait: dots tick immediately, words reassure if slow.
+    const startedAt = Date.now();
+    let dots = 0;
+    const ticker = setInterval(() => {
+      dots = (dots + 1) % 4;
+      const waited = Date.now() - startedAt;
+      thinking.textContent = (waited > 4000
+        ? "Pollux is still thinking — almost there"
+        : "Pollux is thinking") + ".".repeat(dots || 3);
+      log.scrollTop = log.scrollHeight;
+    }, 450);
+    async function attempt(useStream) {
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -976,7 +1059,7 @@ const WIDGET_JS = `(() => {
           history: history.slice(-6),
           pageUrl: location.href,
           liveContext: liveMode ? getLiveContext() : "",
-          stream: liveMode,
+          stream: useStream,
           ...(screenImage ? { screenImage } : {}),
         }),
       });
@@ -986,7 +1069,6 @@ const WIDGET_JS = `(() => {
         const decoder = new TextDecoder();
         let buffer = "";
         let fullReply = "";
-        thinking.textContent = "";
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
@@ -1001,6 +1083,7 @@ const WIDGET_JS = `(() => {
               try {
                 const evt = JSON.parse(raw);
                 if (typeof evt.text === "string" && evt.text) {
+                  if (!fullReply) clearInterval(ticker);
                   fullReply += evt.text;
                   thinking.textContent = fullReply;
                   log.scrollTop = log.scrollHeight;
@@ -1009,24 +1092,40 @@ const WIDGET_JS = `(() => {
             }
           }
         }
-        const finalReply = fullReply.trim() || "I'm here to help—could you rephrase that?";
-        thinking.textContent = finalReply;
-        history.push({ role: "user", text: clean }, { role: "model", text: finalReply });
-        speakText(finalReply);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          thinking.textContent = data.error || "Pollux is resting for a moment. Please try again shortly.";
-        } else {
-          const reply = data.reply || "I'm here to help—could you rephrase that?";
-          thinking.textContent = reply;
-          history.push({ role: "user", text: clean }, { role: "model", text: reply });
-          speakText(reply);
-        }
+        if (!fullReply.trim()) throw new Error("empty-stream");
+        return fullReply.trim();
       }
-    } catch {
-      thinking.textContent = "Couldn't reach Pollux right now. Check your connection and try again.";
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || "Pollux is resting for a moment. Please try again shortly.");
+        err.status = res.status;
+        throw err;
+      }
+      return data.reply || "I'm here to help—could you rephrase that?";
+    }
+    try {
+      let reply;
+      try {
+        // Always stream: first words appear as soon as Gemini starts,
+        // not after the whole answer is finished.
+        reply = await attempt(true);
+      } catch (firstErr) {
+        // One quiet retry (upstream 429s are brief) before any error shows.
+        thinking.textContent = "Pollux is still thinking — one more try...";
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        reply = await attempt(false);
+      }
+      clearInterval(ticker);
+      thinking.textContent = reply;
+      history.push({ role: "user", text: clean }, { role: "model", text: reply });
+      speakText(reply);
+    } catch (err) {
+      clearInterval(ticker);
+      thinking.textContent = (err && err.message && err.message !== "empty-stream")
+        ? err.message
+        : "Couldn't reach Pollux right now. Check your connection and try again.";
     } finally {
+      clearInterval(ticker);
       sendBtn.disabled = false;
       input.focus();
     }
@@ -1139,6 +1238,16 @@ const CHAT_HTML = `<!doctype html>
     div.scrollIntoView({ behavior: "smooth", block: "end" });
     return div;
   }
+  function instantAnswer(question) {
+    var q = " " + question.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    if (q.indexOf("multi cloud") !== -1 || q.indexOf("multicloud") !== -1) {
+      return "Think of it like one house with many doors, each room built by whoever does that job best. Cloudflare stands at the front doors so every site loads fast and safe, GitHub holds the open-source blueprints and runs the tests, and Google/Firebase powers some interactive apps. If one cloud naps, the others keep the lights on — and every door stays free.";
+    }
+    if (q.indexOf("whole ecosystem") !== -1 || q.indexOf("how does this site work") !== -1 || q.indexOf("what is izzianity27") !== -1) {
+      return "izzi.casa is the front porch: one house, fifteen free doors, each site keeping its own identity. Help is plain-words food, housing, crisis and jobs help; Give Direct sends charity straight to the charities; WarZ is the free location game; and music, portal, world, pillars, covenant, lab and agents each do their own job. Ask me what any door does.";
+    }
+    return "";
+  }
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var question = input.value.trim();
@@ -1146,24 +1255,74 @@ const CHAT_HTML = `<!doctype html>
     add(question, true);
     input.value = "";
     send.disabled = true;
+    var local = instantAnswer(question);
+    if (local) {
+      add(local, false);
+      history.push({ role: "user", text: question }, { role: "model", text: local });
+      send.disabled = false;
+      input.focus();
+      return;
+    }
     var thinking = add("Pollux is thinking...", false);
-    fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: question, history: history.slice(-6), pageUrl: location.href })
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok) {
-          thinking.textContent = data.error || "Pollux is resting for a moment. Please try again shortly.";
-        } else {
-          var reply = data.reply || "I am here to help. Could you ask that another way?";
-          thinking.textContent = reply;
-          history.push({ role: "user", text: question }, { role: "model", text: reply });
+    var startedAt = Date.now();
+    var dots = 0;
+    var ticker = setInterval(function () {
+      dots = (dots + 1) % 4;
+      thinking.textContent = (Date.now() - startedAt > 4000 ? "Pollux is still thinking — almost there" : "Pollux is thinking") + ".".repeat(dots || 3);
+    }, 450);
+    function attempt(useStream) {
+      return fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: question, history: history.slice(-6), pageUrl: location.href, stream: useStream })
+      }).then(function (res) {
+        var ct = res.headers.get("content-type") || "";
+        if (res.ok && ct.indexOf("text/event-stream") !== -1 && res.body) {
+          var reader = res.body.getReader();
+          var decoder = new TextDecoder();
+          var buffer = "";
+          var full = "";
+          function pump() {
+            return reader.read().then(function (chunk) {
+              if (chunk.done) {
+                if (!full.trim()) throw new Error("empty");
+                return full.trim();
+              }
+              buffer += decoder.decode(chunk.value, { stream: true });
+              var frames = buffer.split("\\n\\n");
+              buffer = frames.pop() || "";
+              frames.forEach(function (frame) {
+                frame.split("\\n").forEach(function (line) {
+                  if (line.indexOf("data:") !== 0) return;
+                  try {
+                    var evt = JSON.parse(line.slice(5).trim());
+                    if (evt.text) { clearInterval(ticker); full += evt.text; thinking.textContent = full; }
+                  } catch (err) {}
+                });
+              });
+              return pump();
+            });
+          }
+          return pump();
         }
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) throw new Error(data.error || "Pollux is resting for a moment. Please try again shortly.");
+          return data.reply || "I am here to help. Could you ask that another way?";
+        });
       });
-    }).catch(function () {
-      thinking.textContent = "Could not reach Pollux right now. Check your connection and try again.";
+    }
+    attempt(true).catch(function () {
+      thinking.textContent = "Pollux is still thinking — one more try...";
+      return new Promise(function (resolve) { setTimeout(resolve, 700); }).then(function () { return attempt(false); });
+    }).then(function (reply) {
+      clearInterval(ticker);
+      thinking.textContent = reply;
+      history.push({ role: "user", text: question }, { role: "model", text: reply });
+    }).catch(function (err) {
+      clearInterval(ticker);
+      thinking.textContent = (err && err.message && err.message !== "empty") ? err.message : "Could not reach Pollux right now. Check your connection and try again.";
     }).finally(function () {
+      clearInterval(ticker);
       send.disabled = false;
       input.focus();
     });
@@ -1329,35 +1488,62 @@ export default {
       contents.push({ role: "user", parts: userParts });
 
       const wantStream = body?.stream === true || pathname === "/api/chat/stream";
+      const cacheable = !screenPart && !(Array.isArray(body.history) && body.history.length) && !(typeof body?.liveContext === "string" && body.liveContext.trim());
+      const cacheKey = cacheable ? answerCacheKey(message, typeof body?.pageUrl === "string" ? body.pageUrl : origin) : "";
+      const cachedReply = cacheKey ? getCachedAnswer(cacheKey) : "";
+      if (cachedReply) {
+        if (wantStream) {
+          return new Response(
+            `data: ${JSON.stringify({ text: cachedReply })}\n\ndata: ${JSON.stringify({ done: true, model: GEMINI_MODEL, cached: true, remainingRequests: rate.remaining })}\n\n`,
+            { status: 200, headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...corsHeaders(origin) } }
+          );
+        }
+        return jsonResponse({ reply: cachedReply, model: GEMINI_MODEL, cached: true, remainingRequests: rate.remaining }, 200, corsHeaders(origin));
+      }
       const geminiMethod = wantStream ? "streamGenerateContent?alt=sse" : "generateContent";
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:${geminiMethod}`;
-      let geminiRes;
-      try {
-        geminiRes = await fetch(geminiUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: POLLUX_SYSTEM_INSTRUCTION }] },
-            contents,
-            generationConfig: {
-              temperature: 0.6,
-              maxOutputTokens: screenPart ? 700 : 420,
+      // Gemini answers most asks in ~1s but intermittently returns 429;
+      // retry briefly server-side so visitors never see a dead end.
+      let geminiRes = null;
+      let lastErr = null;
+      for (let attemptNo = 0; attemptNo < 3; attemptNo++) {
+        if (attemptNo > 0) await new Promise((resolve) => setTimeout(resolve, attemptNo === 1 ? 350 : 900));
+        try {
+          geminiRes = await fetch(geminiUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
             },
-          }),
-          signal: AbortSignal.timeout(20_000),
-        });
-      } catch (err) {
-        const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: POLLUX_SYSTEM_INSTRUCTION }] },
+              contents,
+              generationConfig: {
+                temperature: 0.6,
+                maxOutputTokens: screenPart ? 700 : 320,
+              },
+            }),
+            signal: AbortSignal.timeout(12_000),
+          });
+        } catch (err) {
+          lastErr = err;
+          geminiRes = null;
+          continue;
+        }
+        if (geminiRes.ok) break;
+        const retryable = [429, 500, 502, 503, 504].includes(geminiRes.status);
+        if (!retryable || attemptNo === 2) break;
+        try { await geminiRes.body?.cancel(); } catch {}
+        geminiRes = null;
+      }
+      if (!geminiRes) {
+        const isTimeout = lastErr?.name === "TimeoutError" || lastErr?.name === "AbortError";
         return jsonResponse(
           { error: isTimeout ? "Pollux timed out waiting for Gemini." : "Pollux could not reach Gemini right now." },
           isTimeout ? 504 : 502,
           corsHeaders(origin)
         );
       }
-
       if (!geminiRes.ok) {
         return jsonResponse(
           { error: `Pollux could not reach Gemini right now (upstream ${geminiRes.status}).` },
@@ -1370,6 +1556,7 @@ export default {
         const encoder = new TextEncoder();
         const decoder = new TextDecoder();
         let buffer = "";
+        let streamedReply = "";
         const stream = new ReadableStream({
           async start(controller) {
             const reader = geminiRes.body.getReader();
@@ -1391,11 +1578,13 @@ export default {
                       .map((p) => p?.text || "")
                       .join("");
                     if (chunkText) {
+                      streamedReply += chunkText;
                       controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: chunkText })}\n\n`));
                     }
                   } catch {}
                 }
               }
+              if (cacheKey && streamedReply.trim()) setCachedAnswer(cacheKey, streamedReply.trim());
               controller.enqueue(
                 encoder.encode(
                   `data: ${JSON.stringify({ done: true, model: GEMINI_MODEL, remainingRequests: rate.remaining })}\n\n`
@@ -1426,6 +1615,7 @@ export default {
           .join("")
           .trim() || "I'm here to help explain izzianity27 and iZ.WorlD—could you ask that another way?";
 
+      if (cacheKey) setCachedAnswer(cacheKey, reply);
       return jsonResponse(
         {
           reply,
