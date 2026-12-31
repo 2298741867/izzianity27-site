@@ -151,7 +151,7 @@ const WIDGET_JS = `(() => {
   const API_URL = "https://pollux.izzianity27.org/api/chat";
   const SITE_GUIDES = [
     {
-      match: /^help\.izzianity27\.org$/i,
+      match: /^help\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to the Help doorway",
       giveUrl: "https://izzianity27.org/give",
       greeting: "Hi! I'm Pollux. This is the Help doorway — plain words for food, housing, crisis lines, jobs, and nearby resources, all free. Nothing here asks for your location until you tap Use my location and allow it; a ZIP code works too. I can also explain the whole izzianity27 house and how its multi-cloud doors fit together. Privacy first: I never listen before you tap and allow it.",
@@ -163,8 +163,8 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /^(www\.)?izzianity27\.org$|^covenant\.izzianity27\.org$/i,
-      pathMatch: /^\/give\/?$/i,
+      match: /^(www\\.)?izzianity27\\.org$|^covenant\\.izzianity27\\.org$/i,
+      pathMatch: /^\\/give\\/?$/i,
       sub: "Plain-English guide to Give Direct",
       giveUrl: "https://izzianity27.org/give",
       greeting: "Hi! I'm Pollux. This is Give Direct: the charity buttons go straight to St. Jude, Sober Living America, and Ronald McDonald House — money never passes through izzie. The separate keep-lights door is voluntary site support, not charity, and never mixed with it. Ask me about this page, the wider ecosystem, or the multi-cloud architecture behind the doors.",
@@ -176,7 +176,7 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /^warz\.izzianity27\.org$/i,
+      match: /^warz\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to iZ://WarZ",
       giveUrl: "https://izzianity27.org/give",
       greeting: "Hi! I'm Pollux. iZ://WarZ is the free geolocation spoils-drop game: join with a callsign, tap Locate me only when you are ready — GPS is never asked before that tap and your permission — then claim drops near you. Costumes are optional; playing is free. Ask me how the game, the ecosystem, or the multi-cloud doors work.",
@@ -188,7 +188,7 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /^lab\.izzianity27\.org$/i,
+      match: /^lab\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to the Lab",
       giveUrl: "https://izzianity27.org/give",
       greeting: "Hi! I'm Pollux. This is the Lab, where new things are built and tested. It runs on izzie's own device through a Cloudflare tunnel, so sometimes it rests — the resting page is honest, not broken. Faith over Fear, Love over doubt, Sobriety over Addiction. Ask me about the lab, the ecosystem, or the multi-cloud architecture.",
@@ -200,7 +200,7 @@ const WIDGET_JS = `(() => {
       ],
     },
     {
-      match: /^agents\.izzianity27\.org$/i,
+      match: /^agents\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to the Agents gateway",
       giveUrl: "https://izzianity27.org/give",
       greeting: "Hi! I'm Pollux. This is the Agents gateway — AIs and APIs working together like family instead of competing, reached through a Cloudflare tunnel to izzie's device. When the device sleeps, this door rests honestly. Ask me about the agents, the ecosystem, or the multi-cloud architecture. Privacy first: I never listen before you tap and allow it.",
