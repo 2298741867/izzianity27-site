@@ -85,7 +85,9 @@ function restingPage(site) {
     <a class="quiet" href="https://izzianity27.org">Main site</a>
     <a class="quiet" href="https://izzianity27.org/give">Give</a>
   </nav>
+  <p style="margin:22px 0 0;font-size:.95rem">Questions while this door rests? Tap <b>Ask Pollux</b> below — Pollux can explain this site, the whole ecosystem, and the multi-cloud doors. Privacy first: nothing listens before you tap and allow it.</p>
 </main>
+<script src="https://pollux.izzianity27.org/widget.js" defer data-site="${site.title}" data-about="${site.body}"></script>
 </body>
 </html>`;
 }
@@ -95,6 +97,7 @@ function restingResponse(request, site) {
   const headers = {
     "cache-control": "no-store",
     "x-izzianity27-fallback": "resting",
+    "permissions-policy": "camera=(), microphone=(self), display-capture=(self), geolocation=()",
   };
   if (accept.includes("text/html")) {
     return new Response(restingPage(site), {

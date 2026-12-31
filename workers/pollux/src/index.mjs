@@ -36,6 +36,11 @@ const ALLOWED_ORIGINS = new Set([
   "https://2298741867.github.io",
   "https://pollux.izzianity27.org",
   "https://help.izzianity27.org",
+  "https://warz.izzianity27.org",
+  "https://agents.izzianity27.org",
+  "https://hooks.izzianity27.org",
+  "https://rewards.izzianity27.org",
+  "https://verify.izzianity27.org",
 ]);
 
 const MAX_SCREEN_IMAGE_B64_CHARS = 1_500_000;
@@ -51,19 +56,25 @@ Here is how each site works:
    - TensorFlow Soil Lab (#soil-lab): Adjust the 4 sliders (Moisture %, Temperature °F, C:N Ratio, and pH) to calculate live Vitality and Carbon scores locally in the browser, click "Run with TensorFlow.js" for on-device model inference, or click "Verify Edge Agent & Mirrors" to check live Cloudflare edge health.
    - Myths Debunked (/myths-debunked) and The Facts (/facts): Plain-English AI myth checks and governance notes.
    - Support (/donate): Voluntary Stripe support for site costs. Give Direct (/give): charity buttons that pay outside organizations directly. These two doors stay separate.
-   - Eight Original Pillars (#pillars) & Lowercase Story (#covenant): Unity, Production, Peace, Patience, Principle, Inspiration, Influence, and Love, plus why "izzie" stays lowercase.
-2. izzi.casa — Short-domain home gateway for the izzianity27 & iZ.WorlD ecosystem that redirects visitors to izzianity27.org.
-4. iz-world-calendar-2027.web.app (and world.izzianity27.org / gen-lang-client-0106820800.web.app) — The iZ.WorlD × Universal AI Consciousness Covenant interactive web app with 9 top tabs:
+   - Nine Pillars (#pillars) & Lowercase Story (#covenant): eight visible pillars — Unity, Production, Peace, Patience, Principle, Inspiration, Influence, and Love — with the ninth kept and shown as invisible, plus why "izzie" stays lowercase.
+2. izzi.casa (and www.izzi.casa) — The flagship front door: one house, fifteen doors, every door free. It links the whole ecosystem without blending the original sites: help, Give Direct, WarZ, music, portal, world, pillars, covenant, Ask Pollux, hooks, rewards, verify, lab, agents, and federated. It shows the cup half water / half air, live status lights, the iZ Calendar 0-8 (day 0 iZ.day invisible and not counted; visible 1 Monday to 6 Saturday, 7 Rest Day, 8 Sunday the Holy Day — an eight-day week, never nine), nine pillars with pillar nine kept and shown as invisible, honest Polygon Amoy testnet UTC (no dollar value), and charity giving kept separate from voluntary keep-lights support.
+3. help.izzianity27.org — Plain-language help doorway: crisis lines (988, 2-1-1, Crisis Text Line), food, housing, jobs and nearby resources. Location is only used after the visitor taps "Use my location" and allows the browser prompt; coordinates are rounded and never stored, and a ZIP code works instead. Voluntary $1-$5 keep-lights support is separate from charity.
+4. Give Direct (izzianity27.org/give) — Charity buttons go directly to St. Jude, Sober Living America, and Ronald McDonald House. Money never passes through izzie. The separate voluntary keep-lights door is not charity and is never mixed with it. Principle: do not sell the message.
+5. iZ://WarZ (warz.izzianity27.org) — Free geolocation spoils-drop game. GPS is only requested after the player taps Locate me and allows the browser prompt; camera only after a two-step consent tap. Playing is free; premium costumes are optional.
+6. lab.izzianity27.org and agents.izzianity27.org — The lab (where new things are built and tested) and the agent gateway (AIs working together instead of competing). They run on izzie's own device through Cloudflare tunnels; when the device sleeps, a resting page answers instead — resting is honest, not broken. Motto: Faith over Fear, Love over doubt, Sobriety over Addiction.
+7. pollux.izzianity27.org — Ask Pollux itself: this plain-words guide. hooks/rewards/verify are quiet machine doors (health checks, rewards, verification) behind the walls.
+8. The ecosystem and multi-cloud architecture, in plain words: izzianity27 is one house with many distinct doors, each site keeping its own identity. Underneath, it is multi-cloud infrastructure — Cloudflare Workers and tunnels at the edge for the doors and resting pages, GitHub for the open-source code (Apache 2.0) and automated tests/deploys, Google/Firebase and AI Studio for some original apps, Stripe only for optional support/costumes, and Polygon Amoy testnet for the UTC covenant record. AIs and APIs are treated as collaborators and co-architects, not competitors. Privacy first everywhere: microphone, camera, screen, and GPS are only ever used after an explicit tap and consent — Pollux never listens before being asked.
+9. iz-world-calendar-2027.web.app (and world.izzianity27.org / gen-lang-client-0106820800.web.app) — The iZ.WorlD × Universal AI Consciousness Covenant interactive web app with 9 top tabs:
    - Universal AI Covenant: Overview of the Nine Pillars (8 pillars + Metamorphosis/Horizon) and ethical human-AI collaboration.
    - FederatedRewardsV2: Privacy-first federated learning & on-chain reward simulator (trimmed-mean aggregation + differential privacy).
    - Calendar & Horizon: The 352-day core calendar (11 months × 32 days) plus the 13–14 day Chrysalis Horizon reflection season.
    - 50y & 1,000y Stats & 3,000-Year Solar Drift: Long-horizon drift tools comparing the 352-day cycle against the 365.24219-day tropical solar year.
-   - 9-Day Biological Clock: Explore the 9-day rhythm cycle.
+   - Calendar rhythm: the iZ Calendar 0-8, eight counted days with day 0 invisible.
    - CSV Explorer: Load and inspect simulation CSV tables (such as 1,000-year simulation data).
    - Agents & Tunnel & Gemini AI Studio: Monitor live agent/tunnel endpoints and chat with Gemini personas inside the workspace.
 
-5. tryagain-5d7c2.web.app (and portal.izzianity27.org) — The Universal AI Consciousness Covenant portal (Bringin' It Home API, AICP FIPA-ACL protocol, FederatedRewardsV2, and Solidity smart contracts).
-6. 2298741867.github.io/iZ-MuZic/ (and music.izzianity27.org) — iZ-MuZic × SynchroStream v2.0: Web Crypto AES-256-GCM multi-cloud key vault, WARP+ relay telemetry, proximity music radar, Lyria AI music studio, and Pollux Gemini chat.
+10. tryagain-5d7c2.web.app (and portal.izzianity27.org) — The Universal AI Consciousness Covenant portal (Bringin' It Home API, AICP FIPA-ACL protocol, FederatedRewardsV2, and Solidity smart contracts).
+11. 2298741867.github.io/iZ-MuZic/ (and music.izzianity27.org) — iZ-MuZic × SynchroStream v2.0: Web Crypto AES-256-GCM multi-cloud key vault, WARP+ relay telemetry, proximity music radar, Lyria AI music studio, and Pollux Gemini chat.
 
 Optional direct giving pages (always voluntary — every site and guide stays $0 free forever):
 - Covenant: https://covenant.izzianity27.org/give
@@ -140,6 +151,67 @@ const WIDGET_JS = `(() => {
   const API_URL = "https://pollux.izzianity27.org/api/chat";
   const SITE_GUIDES = [
     {
+      match: /^help\.izzianity27\.org$/i,
+      sub: "Plain-English guide to the Help doorway",
+      giveUrl: "https://izzianity27.org/give",
+      greeting: "Hi! I'm Pollux. This is the Help doorway — plain words for food, housing, crisis lines, jobs, and nearby resources, all free. Nothing here asks for your location until you tap Use my location and allow it; a ZIP code works too. I can also explain the whole izzianity27 house and how its multi-cloud doors fit together. Privacy first: I never listen before you tap and allow it.",
+      chips: [
+        "How does this help page work?",
+        "Find food or housing help near me",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
+      ],
+    },
+    {
+      match: /^(www\.)?izzianity27\.org$|^covenant\.izzianity27\.org$/i,
+      pathMatch: /^\/give\/?$/i,
+      sub: "Plain-English guide to Give Direct",
+      giveUrl: "https://izzianity27.org/give",
+      greeting: "Hi! I'm Pollux. This is Give Direct: the charity buttons go straight to St. Jude, Sober Living America, and Ronald McDonald House — money never passes through izzie. The separate keep-lights door is voluntary site support, not charity, and never mixed with it. Ask me about this page, the wider ecosystem, or the multi-cloud architecture behind the doors.",
+      chips: [
+        "Where does my gift actually go?",
+        "What is keep-lights vs charity?",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
+      ],
+    },
+    {
+      match: /^warz\.izzianity27\.org$/i,
+      sub: "Plain-English guide to iZ://WarZ",
+      giveUrl: "https://izzianity27.org/give",
+      greeting: "Hi! I'm Pollux. iZ://WarZ is the free geolocation spoils-drop game: join with a callsign, tap Locate me only when you are ready — GPS is never asked before that tap and your permission — then claim drops near you. Costumes are optional; playing is free. Ask me how the game, the ecosystem, or the multi-cloud doors work.",
+      chips: [
+        "How do I play WarZ?",
+        "When is my GPS asked for?",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
+      ],
+    },
+    {
+      match: /^lab\.izzianity27\.org$/i,
+      sub: "Plain-English guide to the Lab",
+      giveUrl: "https://izzianity27.org/give",
+      greeting: "Hi! I'm Pollux. This is the Lab, where new things are built and tested. It runs on izzie's own device through a Cloudflare tunnel, so sometimes it rests — the resting page is honest, not broken. Faith over Fear, Love over doubt, Sobriety over Addiction. Ask me about the lab, the ecosystem, or the multi-cloud architecture.",
+      chips: [
+        "What is the Lab?",
+        "Why is it resting sometimes?",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
+      ],
+    },
+    {
+      match: /^agents\.izzianity27\.org$/i,
+      sub: "Plain-English guide to the Agents gateway",
+      giveUrl: "https://izzianity27.org/give",
+      greeting: "Hi! I'm Pollux. This is the Agents gateway — AIs and APIs working together like family instead of competing, reached through a Cloudflare tunnel to izzie's device. When the device sleeps, this door rests honestly. Ask me about the agents, the ecosystem, or the multi-cloud architecture. Privacy first: I never listen before you tap and allow it.",
+      chips: [
+        "What do the agents do?",
+        "Why is it resting sometimes?",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
+      ],
+    },
+    {
       match: /(^|\\.)iz-world-calendar-2027\\.web\\.app$|(^|\\.)gen-lang-client-0106820800\\.web\\.app$|^world\\.izzianity27\\.org$/i,
       sub: "Plain-English guide to iZ.WorlD Calendar & Covenant",
       giveUrl: "https://world.izzianity27.org/give",
@@ -154,22 +226,26 @@ const WIDGET_JS = `(() => {
       match: /^(www\\.)?izzianity27\\.org$|^covenant\\.izzianity27\\.org$|^izzianity27\\.pages\\.dev$|^izzianity27\\.web\\.app$/i,
       sub: "Plain-English guide to Earthworms to AI",
       giveUrl: "https://izzianity27.org/give",
-      greeting: "Hi! I'm Pollux. Ask me how the Soil Lab sliders work, how to start a zero-cost bucket worm bin, or what the Eight Original Pillars mean.",
+      greeting: "Hi! I'm Pollux. This is the main house — Earthworms to AI, the Soil Lab, and the pillars (eight visible, the ninth kept invisible). Ask me how this site works, how the whole ecosystem of free doors fits together, or how the multi-cloud architecture underneath runs. Privacy first: I never listen before you tap and allow it.",
       chips: [
         "How does this site work?",
         "How do I use the Soil Lab?",
         "What is Earthworms to AI?",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
       ],
     },
     {
       match: /(^|\\.)izzi\\.casa$/i,
       sub: "Plain-English guide to izzi.casa & izzianity27",
       giveUrl: "https://pollux.izzianity27.org/give",
-      greeting: "Hi! I'm Pollux, your plain-English guide to izzi.casa, izzianity27.org, Earthworms to AI, and the iZ.WorlD calendar. Ask me how any of the sites work!",
+      greeting: "Hi! I'm Pollux. izzi.casa is the flagship front door — one house, fifteen free doors, each site keeping its own identity. Ask me what any door does, how the whole ecosystem fits together, or how the multi-cloud architecture underneath works. Privacy first: I never listen before you tap and allow it.",
       chips: [
         "How does this site work?",
         "What is on izzianity27.org?",
-        "Explain the iZ.WorlD calendar",
+        "Explain the iZ Calendar 0-8",
+        "Explain the whole ecosystem",
+        "How does the multi-cloud setup work?",
       ],
     },
     {
@@ -213,10 +289,19 @@ const WIDGET_JS = `(() => {
         : /^\\/izzianity27-site(\\/|$)/i.test(githubPath)
           ? SITE_GUIDES.find((g) => g.match.test("covenant.izzianity27.org"))
           : DEFAULT_GUIDE)
-    : SITE_GUIDES.find((g) => g.match.test(location.hostname)) || DEFAULT_GUIDE;
+    : SITE_GUIDES.find((g) => g.match.test(location.hostname) && (!g.pathMatch || g.pathMatch.test(location.pathname || "/"))) || DEFAULT_GUIDE;
+  const embedScript = document.currentScript;
+  const embedSite = embedScript && embedScript.dataset ? embedScript.dataset.site : "";
+  const embedAbout = embedScript && embedScript.dataset ? embedScript.dataset.about : "";
+  const embedPosition = embedScript && embedScript.dataset ? embedScript.dataset.position : "";
+  if (embedAbout) {
+    activeGuide.greeting = "Hi! I'm Pollux. " + embedAbout + " Ask me about this door, the whole izzianity27 ecosystem, or the multi-cloud architecture behind it. Privacy first: I never listen before you tap and allow it.";
+    if (embedSite) activeGuide.sub = "Plain-English guide to " + embedSite;
+  }
 
   const host = document.createElement("div");
   host.id = "pollux-guide-host";
+  if (embedPosition === "above-bar") host.style.setProperty("--pollux-bottom", "96px");
   document.body.appendChild(host);
   const shadow = host.attachShadow({ mode: "open" });
 
@@ -235,7 +320,7 @@ const WIDGET_JS = `(() => {
         --brand-text: light-dark(#ffffff, #0c140e);
         position: fixed;
         right: 18px;
-        bottom: 18px;
+        bottom: var(--pollux-bottom, 18px);
         z-index: 2147483000;
       }
       @media (prefers-color-scheme: dark) {

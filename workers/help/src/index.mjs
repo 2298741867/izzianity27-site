@@ -505,7 +505,7 @@ fetch("/api/status").then((r)=>r.json()).then((data)=>{
   $("lights").innerHTML=data.services.map((s)=>"<a class='light' href='"+esc(s.href||s.url)+"' rel='noopener'><span class='dot "+(s.up?"up":"down")+"'></span>"+esc(s.name)+"</a>").join("");
 }).catch(()=>{$("lights").innerHTML="<div class='light'><span class='dot down'></span>Status check failed</div>";});
 </script>
-<script src="https://pollux.izzianity27.org/widget.js" defer></script>
+<script src="https://pollux.izzianity27.org/widget.js" defer data-site="the Help doorway" data-about="This is the Help doorway: plain words for food, housing, crisis lines, jobs, and nearby resources, all free. Location is only used after you tap Use my location and allow it."></script>
 </body>
 </html>`;
 

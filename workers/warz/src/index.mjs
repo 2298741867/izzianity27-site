@@ -2448,4 +2448,4 @@ enemyTimer=setInterval(()=>{if(token&&pos)refreshEnemies();},30000);
 initMap(); renderPicks(); setSteps();
 setInterval(updateCountdowns,1000);
 loadMe().then(()=>{if(me&&!pos)promptLocate();}).catch(()=>{});
-</script></body></html>`;
+</script><script src="https://pollux.izzianity27.org/widget.js" defer data-position="above-bar" data-site="iZ://WarZ" data-about="iZ://WarZ is the free geolocation spoils-drop game. GPS is only asked after you tap Locate me and allow it; playing is free and costumes are optional."></script></body></html>`;

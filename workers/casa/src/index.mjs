@@ -477,6 +477,7 @@ footer nav a{color:var(--muted);text-decoration:none;font-weight:600}
   });
 })();
 </script>
+<script src="https://pollux.izzianity27.org/widget.js" defer data-site="izzi.casa" data-about="izzi.casa is the flagship front door: one house, fifteen free doors, each site keeping its own identity."></script>
 </body>
 </html>`;
 
@@ -484,7 +485,7 @@ const SECURITY = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "SAMEORIGIN",
-  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "permissions-policy": "camera=(), microphone=(self), display-capture=(self), geolocation=()",
 };
 
 export default {

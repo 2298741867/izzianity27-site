@@ -31,8 +31,23 @@ describe("privacy: mic/GPS/camera only after explicit tap", () => {
     assert.match(s, /\$\("locate"\)\.addEventListener\("click"/);
   });
 
-  it("Casa blocks camera/microphone/geolocation by header", () => {
+  it("Casa blocks camera/geolocation by header; mic/screen only for tap-consented Pollux", () => {
     const s = read("../workers/casa/src/index.mjs");
-    assert.match(s, /camera=\(\), microphone=\(\), geolocation=\(\)/);
+    assert.match(s, /camera=\(\), microphone=\(self\), display-capture=\(self\), geolocation=\(\)/);
+  });
+
+  it("Ask Pollux widget is on every HTML door Pollux controls, with per-site guides", () => {
+    for (const f of ["../workers/casa/src/index.mjs", "../workers/help/src/index.mjs", "../workers/warz/src/index.mjs", "../workers/fallback/src/index.mjs", "../site/index.html", "../site/give.html"]) {
+      assert.match(read(f), /pollux\.izzianity27\.org\/widget\.js/, f);
+    }
+    const pollux = read("../workers/pollux/src/index.mjs");
+    for (const host of ["help", "warz", "lab", "agents"]) {
+      assert.match(pollux, new RegExp(host + "\\\\.izzianity27\\\\.org"), host);
+    }
+    assert.match(pollux, /pathMatch: \/\^\\\/give/);
+    assert.match(pollux, /multi-cloud/);
+    assert.match(pollux, /data-about|embedAbout/);
+    assert.match(pollux, /let liveMode = false;/);
+    assert.match(read("../workers/warz/src/index.mjs"), /data-position="above-bar"/);
   });
 });
