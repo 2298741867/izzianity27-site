@@ -497,6 +497,11 @@ export default {
         { headers: { ...SECURITY, "cache-control": "no-store" } },
       );
     }
+    if (url.pathname === "/google75dd685297c12ab6.html") {
+      return new Response("google-site-verification: google75dd685297c12ab6.html", {
+        headers: { ...SECURITY, "content-type": "text/html; charset=utf-8" },
+      });
+    }
     if (url.pathname === "/robots.txt") {
       return new Response("User-agent: *\nAllow: /\nSitemap: https://izzi.casa/sitemap.xml\n", {
         headers: { ...SECURITY, "content-type": "text/plain; charset=utf-8" },
