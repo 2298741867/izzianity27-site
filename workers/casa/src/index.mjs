@@ -516,7 +516,7 @@ export default {
       headers: {
         ...SECURITY,
         "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=300, stale-while-revalidate=86400",
+        "cache-control": "public, max-age=0, must-revalidate",
       },
     });
   },

@@ -1295,10 +1295,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 #bottomBar button{margin:0}
 .modeBtn{flex:0 0 74px}
 .modeBtn.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#161000}
-#dieBtn2{flex:1;font-size:17px}
+#dieBtn2{flex:1;font-size:15px}
+#locateNowBtn{flex:1.2;font-size:17px;font-weight:900;background:linear-gradient(180deg,#2ee66b,#12a150);color:#04150a;border:2px solid #7dffb0;box-shadow:0 0 18px #2ee66b66;min-height:52px}
+#locateNote{max-width:720px;margin:5px auto 0;text-align:center;font-size:11.5px;opacity:.9}
 #modeNote{max-width:720px;margin:6px auto 0;text-align:center}
-body{padding-bottom:132px}
-@media(max-width:480px){body{padding:12px 10px 132px}.card{padding:14px 12px;border-radius:16px}button{padding:13px 13px}.grid{gap:9px}.step{font-size:12.5px}#map{min-height:340px}}
+body{padding-bottom:150px}
+@media(max-width:480px){.modeBtn{flex:0 0 58px;font-size:13px;padding:13px 4px}#dieBtn2{font-size:13px;padding:13px 4px}#locateNowBtn{font-size:16px;padding:13px 4px}body{padding:12px 10px 150px}.card{padding:14px 12px;border-radius:16px}button{padding:13px 13px}.grid{gap:9px}.step{font-size:12.5px}#map{min-height:340px}}
 </style></head><body>
 <h1>∆ iZ://WarZ</h1>
 <p>Die in the game, your spoils drop where you fell. <b>You can't reclaim them for 24 hours.</b> Your treasure is up for grabs.</p>
@@ -1377,14 +1379,14 @@ body{padding-bottom:132px}
  <div id="questBox"></div>
  <div id="lockBanner" class="lockBanner" hidden></div>
  <div class="row">
-  <button type="button" id="locateBtn">📍 Locate me (precise)</button>
+  <button type="button" id="locateBtn">📍 Locate now</button>
   <button type="button" class="die" id="dieBtn">💀 DIE — DROP SPOILS</button>
  </div>
  <div class="row">
   <button type="button" class="alt" id="respawnBtn">Respawn grant</button>
   <button type="button" class="alt" id="refreshBtn">🔄 Refresh radar</button>
  </div>
- <div id="loc"><small>Privacy first: nothing asks for your location until you tap 📍 Locate me. Then your browser will ask permission — GPS is only used to center the game map and place spoils where you stand. You can say no and still look around.</small></div>
+ <div id="loc"><small>Privacy first: nothing asks for your location until you tap 📍 Locate now. Then your browser will ask permission — GPS is only used to center the game map and place spoils where you stand. You can say no and still look around.</small></div>
 </div>
 
 <div class="card" id="mapCard"><h3>Step 3 — Map &amp; radar</h3>
@@ -1492,10 +1494,11 @@ body{padding-bottom:132px}
 </div>
 <p><small>So it iz. ∆8π^27 · izzianity27</small></p>
 <div id="bottomBar"><div class="inner">
+ <button type="button" id="locateNowBtn">📍 Locate now</button>
  <button type="button" class="alt modeBtn" id="modeOwner">Owner</button>
  <button type="button" class="alt modeBtn" id="modeHunter">Hunter</button>
  <button type="button" class="die" id="dieBtn2">💀 DIE — DROP SPOILS</button>
-</div><div id="modeNote"><small></small></div></div>
+</div><div id="locateNote">One tap asks your browser for GPS — used only to center the map &amp; place spoils where you stand. Nothing is asked before you tap.</div><div id="modeNote"><small></small></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1835,15 +1838,15 @@ function onPos(p){
  showPlayerOnMap(true); setSteps(); refresh();
 }
 function promptLocate(){
- $('loc').innerHTML='<small>Privacy first: tap <b>📍 Locate me (precise)</b> when you are ready. Your browser will then ask permission — GPS is only used to center the game map and place spoils where you stand. Nothing is asked before that tap.</small>';
- const b=$('locateBtn'); if(b){b.scrollIntoView({behavior:'smooth',block:'center'}); b.focus({preventScroll:true});}
+ $('loc').innerHTML='<small>Privacy first: tap <b>📍 Locate now</b> (always in the bottom bar) when you are ready. Your browser will then ask permission — GPS is only used to center the game map and place spoils where you stand. Nothing is asked before that tap.</small>';
+ const b=$('locateNowBtn'); if(b){b.focus({preventScroll:true});}
 }
 function locate(){
  if(!navigator.geolocation){$('loc').innerHTML='<small class="warn">Location is not supported in this browser — try opening the game in Chrome or Safari with location turned on.</small>';return;}
- $('loc').innerHTML='<small>Locating… allow precise location if asked.</small>';
+ $('loc').innerHTML='<small>Locating… allow precise location if asked.</small>';const ln=$('locateNote');if(ln)ln.textContent='Locating… tap Allow if your browser asks.';
  navigator.geolocation.getCurrentPosition(
   p=>onPos({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}),
-  e=>{$('loc').innerHTML='<small class="warn">Location is off or unavailable — please turn on location for this site in your browser settings, then tap Locate me again.</small>';},
+  e=>{$('loc').innerHTML='<small class="warn">Location is off or unavailable — please turn on location for this site in your browser settings, then tap Locate now again.</small>';},
   {enableHighAccuracy:true,timeout:15000,maximumAge:0});
  if(watchId===null){
   watchId=navigator.geolocation.watchPosition(
@@ -1852,7 +1855,7 @@ function locate(){
  }
 }
 async function drop(){
- if(!pos){alert('Locate first (Step 3) — your spoils drop where you stand. Tap Locate me when ready; your browser will ask permission first.');promptLocate();return;}
+ if(!pos){alert('Locate first (Step 3) — your spoils drop where you stand. Tap Locate now when ready; your browser will ask permission first.');promptLocate();return;}
  try{
   const d=await api('/api/drop',{method:'POST',body:JSON.stringify(pos)});
   alert('💀 Spoils dropped: '+d.shards+' shards right here. Your live countdown is ticking in the HUD — you can reclaim them when it hits 00:00:00. Anyone else inside 25m can claim them meanwhile!');
@@ -1873,7 +1876,7 @@ async function claim(id){
 }
 async function refresh(){
  if(!token){$('radar').textContent='Join (Step 2), then Locate, to scan for spoils.';return;}
- if(!pos){$('radar').textContent='Tap 📍 Locate me to scan around you.';return;}
+ if(!pos){$('radar').textContent='Tap 📍 Locate now to scan around you.';return;}
  try{
   const d=await api('/api/nearby?lat='+pos.lat+'&lng='+pos.lng);
   if(d.progress)progress=d.progress; renderQuests(); celebrate(d.rewards);
@@ -2153,6 +2156,7 @@ $('chatCloseBtn').addEventListener('click',()=>{openChat=null;$('chatPanel').hid
 $('callsign').addEventListener('keydown',e=>{if(e.key==='Enter')register();});
 $('camBtn').addEventListener('click',camera);
 $('locateBtn').addEventListener('click',locate);
+$('locateNowBtn').addEventListener('click',locate);
 $('dieBtn').addEventListener('click',drop);
 $('respawnBtn').addEventListener('click',respawn);
 $('refreshBtn').addEventListener('click',refresh);

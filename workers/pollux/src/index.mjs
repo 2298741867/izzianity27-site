@@ -301,7 +301,7 @@ const WIDGET_JS = `(() => {
 
   const host = document.createElement("div");
   host.id = "pollux-guide-host";
-  if (embedPosition === "above-bar") host.style.setProperty("--pollux-bottom", "96px");
+  if (embedPosition === "above-bar") host.style.setProperty("--pollux-bottom", "138px");
   document.body.appendChild(host);
   const shadow = host.attachShadow({ mode: "open" });
 

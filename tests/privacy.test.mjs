@@ -15,6 +15,9 @@ describe("privacy: mic/GPS/camera only after explicit tap", () => {
     assert.doesNotMatch(s, /<video[^>]*autoplay/);
     // geolocation only inside locate(), which is bound to the Locate button
     assert.match(s, /\$\('locateBtn'\)\.addEventListener\('click',locate\)/);
+    // always-visible bottom-bar Locate now, one tap straight to browser prompt
+    assert.match(s, /id="locateNowBtn">📍 Locate now<\/button>/);
+    assert.match(s, /\$\('locateNowBtn'\)\.addEventListener\('click',locate\)/);
   });
 
   it("Pollux Live/voice is off by default and mic needs consent tap", () => {
