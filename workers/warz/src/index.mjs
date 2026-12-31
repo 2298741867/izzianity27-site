@@ -339,7 +339,9 @@ function publicFight(f, extra){
 
 // ---- Solo enemies: rival bots that spawn near you when no humans are around ----
 const ENEMY_TARGET = 3, ENEMY_TTL_MS = 30*60*1000, ENEMY_FIGHT_RANGE_M = 75;
-const ENEMY_SPAWN_MIN_M = 120, ENEMY_SPAWN_MAX_M = 450, HUMAN_NEAR_M = 1000;
+// Nearest rival spawns INSIDE fight range so Locate always gives you someone
+// to fight right away; the rest close in from farther out.
+const ENEMY_SPAWN_BANDS_M = [[40,70],[90,200],[180,380]], HUMAN_NEAR_M = 1000;
 async function humansNearby(env, player, lat, lng){
   const now = Date.now();
   const rows = await env.DB.prepare(
@@ -374,11 +376,9 @@ async function enemiesPayload(env, player, lat, lng){
   await env.DB.prepare("UPDATE enemies SET status='expired' WHERE for_player_id=? AND status='active' AND expires_at<?")
     .bind(player.id, now).run();
   const humans = await humansNearby(env, player, lat, lng);
-  if (humans > 0) {
-    // Real people are around — rival bots step back so humans get the field.
-    return { enemies: [], humans_nearby: humans, solo: false,
-      message: "Real players are near you — hunt their spoils and say hello. Rival bots return when you're solo." };
-  }
+  // Real people nearby: rivals mostly step back so humans get the field, but
+  // never leave the player with nobody to fight — one rival always stays.
+  const target = humans > 0 ? 1 : ENEMY_TARGET;
   let rows = (await env.DB.prepare(
     "SELECT * FROM enemies WHERE for_player_id=? AND status='active' ORDER BY spawned_at")
     .bind(player.id).all()).results;
@@ -391,8 +391,8 @@ async function enemiesPayload(env, player, lat, lng){
     }
     // Enemies creep toward you over time, stopping at standoff distance.
     const mins = Math.max(0, (now - Number(e.last_move_at || e.spawned_at)) / 60000);
-    const step = Math.min(45, mins * 15, Math.max(0, d - 70));
-    if (step > 5) {
+    const step = Math.min(60, mins * 45, Math.max(0, d - 55));
+    if (step > 2) {
       const pt = offsetPoint(e.lat, e.lng, bearingDeg(e.lat, e.lng, lat, lng), step);
       e.lat = pt.lat; e.lng = pt.lng; e.last_move_at = now;
       await env.DB.prepare("UPDATE enemies SET lat=?,lng=?,last_move_at=? WHERE id=?")
@@ -401,9 +401,11 @@ async function enemiesPayload(env, player, lat, lng){
     alive.push(e);
   }
   let spawned = 0;
-  while (alive.length < ENEMY_TARGET) {
-    const pick = pickRival();
-    const pt = offsetPoint(lat, lng, Math.random()*360, randInt(ENEMY_SPAWN_MIN_M, ENEMY_SPAWN_MAX_M));
+  while (alive.length < target) {
+    let pick = pickRival();
+    for (let tries = 0; tries < 8 && alive.some(e => e.callsign === pick.callsign); tries++) pick = pickRival();
+    const band = ENEMY_SPAWN_BANDS_M[Math.min(alive.length, ENEMY_SPAWN_BANDS_M.length - 1)];
+    const pt = offsetPoint(lat, lng, Math.random()*360, randInt(band[0], band[1]));
     const e = { id: crypto.randomUUID(), for_player_id: player.id, callsign: pick.callsign,
       tier: pick.tier, hp: pick.hp, max_hp: pick.hp, reward: pick.reward,
       lat: pt.lat, lng: pt.lng, status: "active",
@@ -414,11 +416,26 @@ async function enemiesPayload(env, player, lat, lng){
       .bind(e.id,e.for_player_id,e.callsign,e.tier,e.hp,e.max_hp,e.reward,e.lat,e.lng,e.status,e.spawned_at,e.expires_at,e.last_move_at).run();
     alive.push(e); spawned++;
   }
+  // Guarantee: at least one rival is always inside fight range after Locate.
+  // If every rival is farther out (old far spawns, or you walked away), the
+  // nearest one closes in to striking distance instead of leaving you hunting.
+  if (alive.length && !alive.some(e => haversineM(lat, lng, e.lat, e.lng) <= ENEMY_FIGHT_RANGE_M)) {
+    const nearest = alive.slice().sort((a,b) =>
+      haversineM(lat, lng, a.lat, a.lng) - haversineM(lat, lng, b.lat, b.lng))[0];
+    const pt = offsetPoint(lat, lng, bearingDeg(lat, lng, nearest.lat, nearest.lng), randInt(50, 65));
+    nearest.lat = pt.lat; nearest.lng = pt.lng; nearest.last_move_at = now;
+    await env.DB.prepare("UPDATE enemies SET lat=?,lng=?,last_move_at=? WHERE id=?")
+      .bind(nearest.lat, nearest.lng, now, nearest.id).run();
+  }
   const list = alive.map(e => publicEnemy(e, lat, lng)).sort((a,b)=>a.distance_m-b.distance_m);
-  return { enemies: list, humans_nearby: 0, solo: true, spawned,
+  const near = list[0];
+  return { enemies: list, humans_nearby: humans, solo: humans === 0, spawned,
     fight_range_m: ENEMY_FIGHT_RANGE_M,
-    message: spawned ? "Rival enemies spawned near you — walk inside " + ENEMY_FIGHT_RANGE_M + "m to fight one."
-                     : "Rival enemies are closing in — walk inside " + ENEMY_FIGHT_RANGE_M + "m to fight one." };
+    message: (humans > 0 ? "Real players are near you — hunt their spoils and say hello. One rival stays so you always have a fight. " : "")
+      + (near ? "👾 " + near.callsign + " is " + near.distance_m + "m " + near.direction
+          + (near.in_fight_range ? " — IN FIGHT RANGE, tap ⚔️ FIGHT below or on the map!"
+                                 : " — head " + near.direction + ", fight inside " + ENEMY_FIGHT_RANGE_M + "m.")
+        : "Rival enemies are closing in — walk inside " + ENEMY_FIGHT_RANGE_M + "m to fight one.") };
 }
 
 // ---- Nearby people: presence, invites, messaging (privacy-first) ----
@@ -1447,9 +1464,9 @@ body{padding-bottom:150px}
 
 
 <div class="card" id="enemyCard"><h3>👾 Rival enemies near you</h3>
- <p><small>Playing solo? Rival enemies spawn close to you when no other human players are around,
- and they creep closer over time. Walk inside <b>75m</b> to fight one — win shards and they drop a spoils cache.
- When real players are nearby, the bots step back and humans get the field.</small></p>
+ <p><small>Playing solo? Tap <b>📍 Locate now</b> and rival enemies spawn around you — the nearest
+ one lands already inside <b>75m</b> fight range, and the rest creep closer. Fight one — win shards and they drop a spoils cache.
+ When real players are nearby, most bots step back and humans get the field — one rival always stays so you have a fight.</small></p>
  <div id="enemyMsg"><small>Join + Locate and enemies will spawn around you.</small></div>
  <div id="enemyList"></div>
 </div>
@@ -1774,7 +1791,7 @@ async function register(){
   if(myPhoto&&avatarKind==='photo'){try{await api('/api/avatar-photo',{method:'POST',body:JSON.stringify({photo:myPhoto,baked_costume:bakedCostume})});}catch(e){}}
   await applyPick();await loadMe();
   $('mapCard').scrollIntoView({behavior:'smooth'});
-  promptLocate();
+  if(pos){refresh();refreshEnemies();}else promptLocate();
  }catch(e){$('joinmsg').innerHTML='<small class="warn">'+esc(e.message)+'</small>';}
 }
 function renderStats(){
@@ -1826,7 +1843,7 @@ async function loadMe(){
  selAvatar=me.avatar; selCostume=me.costume;
  renderMeLine(); renderStats(); renderQuests();
  renderPicks(); setSteps();
- if(pos)refresh();
+ if(pos){refresh();refreshEnemies();}
 }
 async function buy(c){
  if(!token){alert('Join FREE first (Step 2 above) — premium is optional, the game itself costs nothing.');$('join').scrollIntoView({behavior:'smooth'});return;}
@@ -1835,7 +1852,7 @@ async function buy(c){
 function onPos(p){
  pos={lat:p.lat,lng:p.lng,accuracy:p.accuracy||10};
  $('loc').innerHTML='<small>'+'📍 GPS'+' '+pos.lat.toFixed(5)+', '+pos.lng.toFixed(5)+' ±'+Math.round(pos.accuracy)+'m — map centered on you. Gold ring = 25m claim radius.</small>';
- showPlayerOnMap(true); setSteps(); refresh();
+ showPlayerOnMap(true); setSteps(); refresh(); refreshEnemies();
 }
 function promptLocate(){
  $('loc').innerHTML='<small>Privacy first: tap <b>📍 Locate now</b> (always in the bottom bar) when you are ready. Your browser will then ask permission — GPS is only used to center the game map and place spoils where you stand. Nothing is asked before that tap.</small>';
@@ -2250,14 +2267,25 @@ function renderEnemies(){
   if(e&&map){map.setView([e.lat,e.lng],Math.max(map.getZoom(),16));$('mapCard').scrollIntoView({behavior:'smooth',block:'start'});}
  }));
 }
-async function refreshEnemies(){
- if(!token||!pos)return;
+async function refreshEnemies(retry){
+ if(!pos)return;
+ if(!token){
+  $('enemyMsg').innerHTML='<small>📍 Located! Now <b>Join FREE</b> (Step 2 above — no payment, ever) and rival enemies spawn around you right away, one already in fight range.</small>';
+  return;
+ }
  try{
   const d=await api('/api/enemies?lat='+pos.lat+'&lng='+pos.lng);
   lastEnemies=d.enemies||[];
-  $('enemyMsg').innerHTML='<small>'+esc(d.message||'')+(d.solo?'':'')+'</small>';
+  $('enemyMsg').innerHTML='<small>'+esc(d.message||'')+'</small>';
   renderEnemies();
- }catch(e){$('enemyMsg').innerHTML='<small class="warn">'+esc(e.message)+'</small>';}
+  if(d.spawned>0&&map&&lastEnemies.length){
+   const pts=[[pos.lat,pos.lng]].concat(lastEnemies.map(e=>[e.lat,e.lng]));
+   map.fitBounds(pts,{padding:[45,45],maxZoom:17});
+  }
+ }catch(e){
+  if(!retry){setTimeout(()=>refreshEnemies(true),1500);return;}
+  if(!lastEnemies.length)$('enemyMsg').innerHTML='<small class="warn">Rivals are on their way — tap Locate now again in a moment. ('+esc(e.message)+')</small>';
+ }
 }
 async function fightEnemy(id){
  if(!needPos())return;
@@ -2448,7 +2476,7 @@ $('modeOwner').addEventListener('click',()=>setMode('owner'));
 $('modeHunter').addEventListener('click',()=>setMode('hunter'));
 $('dieBtn2').addEventListener('click',drop);
 setMode(mode);
-enemyTimer=setInterval(()=>{if(token&&pos)refreshEnemies();},30000);
+enemyTimer=setInterval(()=>{if(token&&pos)refreshEnemies();},15000);
 initMap(); renderPicks(); setSteps();
 setInterval(updateCountdowns,1000);
 loadMe().then(()=>{if(me&&!pos)promptLocate();}).catch(()=>{});
