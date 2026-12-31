@@ -100,6 +100,14 @@ code.addr{font-family:var(--mono);font-size:.82rem;word-break:break-all;backgrou
 .note{width:190px;min-height:130px;padding:16px 14px;border-radius:4px;color:#26304a;
   box-shadow:0 6px 16px rgba(0,0,0,.16);transform:rotate(var(--tilt,-1.5deg));font-size:.95rem}
 .note .who{display:block;margin-top:10px;font-family:var(--serif);font-style:italic;color:#5a6480}
+.note .hlc{display:block;margin-top:6px;font-family:var(--mono);font-size:.68rem;color:#6b7694;word-break:break-all}
+.hlc-live{font-family:var(--mono);font-size:.95rem;word-break:break-all;background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0 6px}
+.hlc-parts{display:grid;gap:10px;margin:16px 0}
+@media(min-width:640px){.hlc-parts{grid-template-columns:repeat(3,1fr)}}
+.hlc-parts article{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.hlc-parts h3{margin:0 0 6px;font-size:1.05rem}
+.hlc-parts p{margin:0;color:var(--muted)}
 .note:nth-child(4n+1){background:#fdf0b8}.note:nth-child(4n+2){background:#cfe8d8}
 .note:nth-child(4n+3){background:#f6d7e0}.note:nth-child(4n+4){background:#cfdef6}
 form.note-form{display:grid;gap:12px;max-width:560px}
@@ -191,6 +199,24 @@ footer .seal{font-family:var(--serif);font-size:1.25rem;color:var(--ink)}
   <div class="panel">
     <div class="week" id="week"></div>
     <p class="privacy" id="todayLine"></p>
+    <p class="hlc-live" id="hlcLive" role="status">hybrid logical clock starting…</p>
+    <p class="privacy">that ticking stamp is this page's <strong>hybrid logical clock</strong> — real time, plus a small counter, plus this page's name. it keeps every note and event in true order, even when phones and clouds disagree about what time it is. <a href="#hlc">the plain-words version is below</a>.</p>
+  </div>
+</section>
+
+<section id="hlc" aria-labelledby="hlcH">
+  <h2 id="hlcH">the hybrid logical clock, in plain words</h2>
+  <p class="sub">a clock that tells the truth about order, even when every device tells a slightly different time.</p>
+  <div class="panel">
+    <p><strong>what it is.</strong> every phone, computer, and cloud keeps its own clock, and they drift apart — seconds here, minutes there. so when two notes land on the fridge, plain clock time alone cannot always say which one truly came first. a hybrid logical clock fixes that by stamping each moment with three things together:</p>
+    <div class="hlc-parts">
+      <article><h3>1. real time</h3><p>the actual moment, in milliseconds — the same kind of time your phone shows, just counted finer.</p></article>
+      <article><h3>2. a counter</h3><p>a small number that steps up whenever two things happen inside the very same millisecond, or a clock tries to run backwards. it never lets a stamp go in reverse.</p></article>
+      <article><h3>3. a name</h3><p>which door stamped it — this page, the fridge, another cloud. if everything else ties, the name breaks the tie the same way for everyone.</p></article>
+    </div>
+    <p><strong>why it matters here.</strong> this house lives across many clouds at once — that is the multi-cloud part. notes arrive from different phones through different doors. with hybrid logical clock stamps, the fridge can always line them up in the order they truly happened, cause before effect, no matter whose clock was fast or slow.</p>
+    <p><strong>an example.</strong> two friends stick notes on the fridge in the same millisecond. plain time would call it a tie and guess. the hybrid clock stamps the first <code class="addr">….000000.fridge-izzianity27</code> and the second <code class="addr">….000001.fridge-izzianity27</code> — same real moment, counter stepped up by one, order kept honest. and when your page reads the fridge, it folds the fridge's stamp into its own clock before you post, so your note always sorts after everything you had already seen.</p>
+    <p class="privacy">privacy, plainly: the stamp carries no name, no location, and no identity — just time, a counter, and which door stamped it. nothing is asked of your microphone or GPS, ever. the clock on this page starts fresh each visit and is forgotten when you leave.</p>
   </div>
 </section>
 
@@ -252,7 +278,7 @@ footer .seal{font-family:var(--serif);font-size:1.25rem;color:var(--ink)}
         <label for="noteText">your note</label>
         <textarea id="noteText" rows="3" maxlength="280" required placeholder="say it plain and kind…"></textarea>
       </div>
-      <p class="privacy">plain privacy words: this form asks for no microphone and no GPS, ever. please don't put private information in a note — no phone numbers, addresses, or passwords. <strong>notes are public</strong> — they are saved on this site's fridge for other visitors to read, newest first. links are stripped out. only your note and the name you choose are saved; no account, no tracking.</p>
+      <p class="privacy">plain privacy words: this form asks for no microphone and no GPS, ever. please don't put private information in a note — no phone numbers, addresses, or passwords. <strong>notes are public</strong> — they are saved on this site's fridge for other visitors to read, newest first. links are stripped out. only your note, the name you choose, and its hybrid logical clock stamp are saved; no account, no tracking.</p>
       <p style="margin:0"><button class="btn" type="submit">stick it on the fridge</button></p>
       <p class="privacy" id="noteMsg" role="status"></p>
     </form>
@@ -311,28 +337,73 @@ DOORS.forEach(function(d,i){
   });
 });
 
-/* iZ calendar 0-8 */
+/* hybrid logical clock — real time + counter + node name.
+   stamp: 13-digit milliseconds . 6-digit counter . node
+   never goes backwards; merges stamps it receives (fridge) on read/post. */
+var HLC_NODE='web-'+Math.random().toString(36).slice(2,8);
+var hlcLast=null;
+function hlcFormat(h){return String(h.physical).padStart(13,'0')+'.'+String(h.counter).padStart(6,'0')+'.'+h.node;}
+function hlcParse(v){var m=/^(\d{1,15})\.(\d{1,9})\.([a-z0-9][a-z0-9-]{0,63})$/i.exec(String(v||'').trim());
+  return m?{physical:+m[1],counter:+m[2],node:m[3].toLowerCase()}:null;}
+function hlcTick(){
+  var now=Date.now();
+  var physical=Math.max(now,hlcLast?hlcLast.physical:0);
+  var counter=(hlcLast&&physical===hlcLast.physical)?hlcLast.counter+1:0;
+  hlcLast={physical:physical,counter:counter,node:HLC_NODE};
+  return hlcLast;
+}
+function hlcMerge(remote){
+  var r=hlcParse(remote);if(!r)return hlcTick();
+  var now=Date.now();
+  var physical=Math.max(now,hlcLast?hlcLast.physical:0,r.physical);
+  var counter;
+  if(hlcLast&&physical===hlcLast.physical&&physical===r.physical)counter=Math.max(hlcLast.counter,r.counter)+1;
+  else if(hlcLast&&physical===hlcLast.physical)counter=hlcLast.counter+1;
+  else if(physical===r.physical)counter=r.counter+1;
+  else counter=0;
+  hlcLast={physical:physical,counter:counter,node:HLC_NODE};
+  return hlcLast;
+}
+var hlcLive=document.getElementById('hlcLive');
+function hlcShow(){
+  var h=hlcTick();
+  hlcLive.textContent='hybrid logical clock: '+hlcFormat(h)+' \u00b7 '+new Date(h.physical).toLocaleTimeString();
+}
+hlcShow();
+setInterval(hlcShow,1000);
+
+/* iZ calendar 0-8 — flips itself at midnight, friday included */
 var DAYS=[["0","iZ.day · kept invisible"],["1","monday"],["2","tuesday"],["3","wednesday"],
 ["4","thursday"],["5","friday"],["6","saturday"],["7","rest day"],["8","sunday · holy day"]];
 var week=document.getElementById('week');
-var jsDay=new Date().getDay(); /* 0 Sun .. 6 Sat */
-var izToday=(jsDay===0)?8:jsDay; /* Mon1..Sat6, Sun8; rest day 7 is the week's own */
-DAYS.forEach(function(d){
-  var el=document.createElement('div');el.className='day'+(d[0]==='0'?' invisible':'')+(+d[0]===izToday?' today':'');
-  el.innerHTML='<span class="n"></span><span class="nm"></span>';
-  el.querySelector('.n').textContent=d[0];el.querySelector('.nm').textContent=d[1];
-  if(+d[0]===izToday)el.setAttribute('aria-label','today, day '+d[0]+', '+d[1]);
-  week.appendChild(el);
-});
-document.getElementById('todayLine').textContent='today is day '+izToday+' of the eight-day week. day 0 is kept beside it, shown invisible, not counted.';
+var renderedDay=null;
+function renderCalendar(){
+  var jsDay=new Date().getDay(); /* 0 Sun .. 6 Sat */
+  var izToday=(jsDay===0)?8:jsDay; /* Mon1..Sat6, Sun8; rest day 7 is the week's own */
+  if(izToday===renderedDay)return;
+  renderedDay=izToday;
+  week.innerHTML='';
+  DAYS.forEach(function(d){
+    var el=document.createElement('div');el.className='day'+(d[0]==='0'?' invisible':'')+(+d[0]===izToday?' today':'');
+    el.innerHTML='<span class="n"></span><span class="nm"></span>';
+    el.querySelector('.n').textContent=d[0];el.querySelector('.nm').textContent=d[1];
+    if(+d[0]===izToday)el.setAttribute('aria-label','today, day '+d[0]+', '+d[1]);
+    week.appendChild(el);
+  });
+  document.getElementById('todayLine').textContent='today is day '+izToday+' ('+DAYS[izToday][1]+') of the eight-day week. day 0 is kept beside it, shown invisible, not counted.';
+}
+renderCalendar();
+setInterval(renderCalendar,30000);
 
 /* fridge notes — live, persisted via /api/notes; tap-first, no mic/GPS */
 var notesEl=document.getElementById('notes');
-function addNote(name,text,tilt,prepend){
+function addNote(name,text,tilt,prepend,hlc){
   var n=document.createElement('div');n.className='note';n.style.setProperty('--tilt',tilt+'deg');
   var t=document.createElement('span');t.textContent=text;
   var w=document.createElement('span');w.className='who';w.textContent='\u2014 '+(name||'a friend');
   n.appendChild(t);n.appendChild(w);
+  if(hlc){var hs=document.createElement('span');hs.className='hlc';hs.textContent='hlc '+hlc;
+    hs.title='hybrid logical clock stamp: real time + counter + door name';n.appendChild(hs);}
   if(prepend&&notesEl.firstChild)notesEl.insertBefore(n,notesEl.firstChild);else notesEl.appendChild(n);
 }
 function seedNotes(){
@@ -341,7 +412,8 @@ function seedNotes(){
   addNote('a neighbor','porch light seen from the road. thank you.',-2.2);
 }
 fetch('/api/notes').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
-  if(j&&j.notes&&j.notes.length){j.notes.forEach(function(n,i){addNote(n.name,n.text,((i%5)-2)*0.9);});}
+  if(j&&j.server_hlc)hlcMerge(j.server_hlc);
+  if(j&&j.notes&&j.notes.length){j.notes.forEach(function(n,i){addNote(n.name,n.text,((i%5)-2)*0.9,false,n.hlc);});}
   else seedNotes();
 }).catch(function(){seedNotes();});
 document.getElementById('noteForm').addEventListener('submit',function(e){
@@ -351,10 +423,11 @@ document.getElementById('noteForm').addEventListener('submit',function(e){
   var msg=document.getElementById('noteMsg');
   if(!text)return;
   msg.textContent='sticking it on the fridge\u2026';
-  fetch('/api/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,text:text})})
+  fetch('/api/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,text:text,hlc:hlcFormat(hlcTick())})})
   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
   .then(function(res){
-    if(res.ok&&res.j.note){addNote(res.j.note.name,res.j.note.text,(Math.random()*4-2).toFixed(1),true);
+    if(res.ok&&res.j.note){if(res.j.server_hlc)hlcMerge(res.j.server_hlc);
+      addNote(res.j.note.name,res.j.note.text,(Math.random()*4-2).toFixed(1),true,res.j.note.hlc);
       document.getElementById('noteText').value='';
       msg.textContent='stuck on the fridge \u2014 thank you for leaving word.';}
     else msg.textContent=(res.j&&res.j.error)||'the fridge door stuck for a moment. your note was not saved \u2014 please try again.';
