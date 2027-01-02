@@ -43,3 +43,24 @@ test("writes refused, unknown room 404", async () => {
   assert.equal((await worker.fetch(req("/health", { method: "POST" }), {})).status, 405);
   assert.equal((await worker.fetch(req("/nope"), {})).status, 404);
 });
+import { doorStatus } from "../workers/chrysalis-server-28/src/index.mjs";
+test("status probes rpc/mockup/fridge via service bindings, retry once", async () => {
+  const calls = [];
+  const binding = (name) => ({ fetch: async (url) => { calls.push(name + " " + url); return new Response("ok", { status: 200 }); } });
+  let flaky = 0;
+  const fetchFn = async (url) => {
+    if (String(url).includes("help.")) { flaky++; if (flaky === 1) return new Response("x", { status: 503 }); }
+    return new Response("ok", { status: 200 });
+  };
+  const s = await doorStatus({ RPC: binding("RPC"), MOCKUP: binding("MOCKUP"), FRIDGE: binding("FRIDGE"), CASA: binding("CASA") }, fetchFn, true);
+  assert.equal(s.summary.down, 0);
+  assert.ok(calls.includes("RPC https://rpc.izzianity27.org/health"));
+  assert.ok(calls.includes("MOCKUP https://izzianity27.org/mockup"));
+  assert.ok(calls.includes("FRIDGE https://izzianity27.org/api/notes/health"));
+  assert.equal(flaky, 2); // one retry recovered help
+});
+test("status marks down only after retry fails", async () => {
+  const s = await doorStatus({}, async () => new Response("x", { status: 500 }), true);
+  const rpc = s.doors.find((d) => d.name === "chain rpc");
+  assert.equal(rpc.ok, false); assert.equal(rpc.attempts, 2);
+});

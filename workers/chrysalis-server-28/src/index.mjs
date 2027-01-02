@@ -3,7 +3,7 @@
 // status checks, iZ calendar, UTC reads (Amoy testnet), fridge notes, door
 // registry, and a heartbeat history in D1. Read-only, free tier, no secrets,
 // no mic/GPS/camera, charity direct vs keep-lights separate, lowercase izzie.
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 const UTC_CONTRACT = "0x3Cd6536D0aa3757429C6d825804140F364a15164";
 const FOUNDER_WALLET = "0xBd572EA949c281996629Bf9E2Cfb9ff659814306";
 const RPC_URL = "https://rpc.izzianity27.org/rpc";
@@ -29,10 +29,10 @@ export const DOORS = [
   { name: "hooks", url: "https://hooks.izzianity27.org/health", description: "webhook receiver heartbeat", free: true, check: "https://hooks.izzianity27.org/health" },
   { name: "rewards", url: "https://rewards.izzianity27.org/health", description: "iZ-MuZic rewards heartbeat", free: true, check: "https://rewards.izzianity27.org/health" },
   { name: "verify", url: "https://verify.izzianity27.org/health", description: "planning with ai verification heartbeat", free: true, check: "https://verify.izzianity27.org/health" },
-  { name: "chain rpc", url: "https://rpc.izzianity27.org", description: "read-only Polygon Amoy window for UTC", free: true, check: "https://rpc.izzianity27.org/health" },
+  { name: "chain rpc", url: "https://rpc.izzianity27.org", description: "read-only Polygon Amoy window for UTC", free: true, check: "https://rpc.izzianity27.org/health", via: "RPC" },
   { name: "chrysalis", url: "https://chrysalis.izzianity27.org", description: "this server, the bridge between the two houses", free: true, check: null },
-  { name: "mockup", url: "https://izzianity27.org/mockup", description: "Pollux 2's front-porch sketch, kept as built", free: true, check: "https://izzianity27.org/mockup" },
-  { name: "fridge", url: "https://izzianity27.org/#fridge", description: "leave a note on the fridge", free: true, check: "https://izzianity27.org/api/notes/health" },
+  { name: "mockup", url: "https://izzianity27.org/mockup", description: "Pollux 2's front-porch sketch, kept as built", free: true, check: "https://izzianity27.org/mockup", via: "MOCKUP" },
+  { name: "fridge", url: "https://izzianity27.org/#fridge", description: "leave a note on the fridge", free: true, check: "https://izzianity27.org/api/notes/health", via: "FRIDGE" },
 ];
 const BRIDGE_LINKS = ["https://izzianity27.org/", "https://www.izzi.casa/", "https://izzianity27.org/mockup", "https://izzianity27.org/#fridge"];
 const ORIGINS = new Set([
@@ -78,17 +78,32 @@ export function izCalendar(date) {
   };
 }
 
+// Same-zone Worker routes are bypassed by a plain fetch() subrequest: it
+// goes to the zone origin instead of the routed Worker (rpc -> 522,
+// mockup/fridge -> Pages 404, all false downs). Doors served by a sibling
+// Worker are probed through their service binding, which invokes the
+// Worker directly. Only a real failure after one retry marks a door down.
+function probeFetch(door, fetchFn, env) {
+  if (door.via && env && env[door.via]) return env[door.via].fetch.bind(env[door.via]);
+  if (env && env.CASA && /izzi\.casa/.test(door.check)) return env.CASA.fetch.bind(env.CASA);
+  return fetchFn;
+}
 async function checkDoor(door, fetchFn, env) {
   if (!door.check) return { name: door.name, url: door.url, status: "self", ok: true, latencyMs: 0 };
   const t0 = Date.now();
-  try {
-    const via = (env && env.CASA && /izzi\.casa/.test(door.check)) ? env.CASA.fetch.bind(env.CASA) : fetchFn;
-    const res = await via(door.check, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(7000), headers: { "User-Agent": "chrysalis-server-28 status check" } });
-    const ok = res.status >= 200 && res.status < 400;
-    return { name: door.name, url: door.url, status: ok ? "up" : "down", httpStatus: res.status, ok, latencyMs: Date.now() - t0 };
-  } catch (e) {
-    return { name: door.name, url: door.url, status: "unreachable", ok: false, error: String(e && e.name || "fetch failed"), latencyMs: Date.now() - t0 };
+  const via = probeFetch(door, fetchFn, env);
+  let last = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await via(door.check, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(7000), headers: { "User-Agent": "chrysalis-server-28 status check" } });
+      const ok = res.status >= 200 && res.status < 400;
+      last = { name: door.name, url: door.url, status: ok ? "up" : "down", httpStatus: res.status, ok, latencyMs: Date.now() - t0 };
+      if (ok) return last;
+    } catch (e) {
+      last = { name: door.name, url: door.url, status: "unreachable", ok: false, error: String(e && e.name || "fetch failed"), latencyMs: Date.now() - t0 };
+    }
   }
+  return { ...last, attempts: 2 };
 }
 export async function doorStatus(env, fetchFn = fetch, force = false) {
   if (env && env.CACHE && !force) {
@@ -203,7 +218,7 @@ export default {
           note: "testnet only — no dollar value, not mainnet, not for sale." });
       }
       if (path === "/api/notes") {
-        const res = await fetch(NOTES_URL, { signal: AbortSignal.timeout(6000) });
+        const res = await ((env && env.FRIDGE) ? env.FRIDGE.fetch.bind(env.FRIDGE) : fetch)(NOTES_URL, { signal: AbortSignal.timeout(6000) });
         const j = await res.json();
         return json(request, { source: NOTES_URL, server_hlc: j.server_hlc || null, notes: j.notes || [] });
       }
