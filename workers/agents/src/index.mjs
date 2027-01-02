@@ -17,7 +17,9 @@
 
 import { MODEL_WEIGHTS } from "./weights.mjs";
 
-const STARTED_AT = Date.now();
+// Workers freeze Date.now() at module scope, so start the uptime
+// clock lazily on the first request instead.
+let startedAt = null;
 const MAX_BODY_BYTES = 256 * 1024;
 
 const EIGHT_PILLARS = [
@@ -340,6 +342,7 @@ function landingPage() {
 
 export default {
   async fetch(request) {
+    if (startedAt === null) startedAt = Date.now();
     try {
       const url = new URL(request.url);
       const pathname = url.pathname.replace(/\/+$/, "") || "/";
@@ -351,7 +354,7 @@ export default {
           service: "izzianity27-agent-gateway",
           author: "izzie",
           routes: Object.keys(AGENTS),
-          uptimeSec: Math.floor((Date.now() - STARTED_AT) / 1000),
+          uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
           timestamp: new Date().toISOString(),
         });
       }
