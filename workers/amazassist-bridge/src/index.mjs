@@ -3,7 +3,10 @@
 // Amazfit watch can tap-to-talk to Pollux instead of a Home Assistant server.
 // Privacy: audio lives in memory only, never stored. Results expire in 600s.
 // Probe logs keep metadata only (byte counts, packet stats), never audio.
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
+const VOICE_TTL_SEC = 600;
+const TTS_MODEL = "@cf/deepgram/aura-1";
+const TTS_SPEAKER = "luna"; // warm feminine, closest to Voice 3 vibe
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const RESULT_TTL_SEC = 600;
 const ANSWER_CAP = 280;
@@ -285,12 +288,39 @@ export async function runIntent(env, intent, transcript) {
   }
 }
 
+
+// ---- Voice side-channel ----
+// AmazAssist protocol is text-only (no audio field the app reads; TTS to the
+// watch speaker is an open upstream feature request). So Pollux speaks
+// through the phone: TTS audio stored short-lived, /voice page auto-plays.
+export async function speak(env, id, text) {
+  if (!env?.AI || !text) return null;
+  const clean = text.replace(/["\u201c\u201d]/g, "").slice(0, 400);
+  const r = await env.AI.run(TTS_MODEL, { text: clean, speaker: TTS_SPEAKER });
+  let bytes;
+  if (r instanceof ArrayBuffer) bytes = new Uint8Array(r);
+  else if (r instanceof Uint8Array) bytes = r;
+  else if (r && typeof r.getReader === "function") bytes = new Uint8Array(await new Response(r).arrayBuffer());
+  else if (r?.audio) bytes = b64decode(r.audio);
+  else throw new Error("tts: unknown response shape");
+  if (!bytes.length) throw new Error("tts: empty audio");
+  const meta = { id, at: new Date().toISOString(), text: clean, bytes: bytes.length, contentType: "audio/mpeg", speaker: TTS_SPEAKER };
+  await storePut(env, "voice:latest", { ...meta, audio: b64encode(bytes) }, VOICE_TTL_SEC);
+  await storePut(env, "voice:meta", meta, VOICE_TTL_SEC);
+  return meta;
+}
+
 async function process(env, id, audioBytes, stats, started) {
-  const done = async (fields) =>
-    storePut(env, `result:${id}`, {
+  const done = async (fields) => {
+    await storePut(env, `result:${id}`, {
       status: "done", ok: true, request_id: id,
       elapsed_ms: Date.now() - started, ...fields,
     }, RESULT_TTL_SEC);
+    // Voice side-channel: generate speech after text result is stored so the
+    // watch never waits on TTS. Failures are silent (text still delivered).
+    try { await speak(env, id, fields.text); } catch {}
+    return fields;
+  };
   try {
     const { frames } = parsePackets(audioBytes);
     if (!frames.length) {
@@ -350,7 +380,10 @@ export default {
         "Audio is never stored. So it iz. ∆8π^27\n",
         { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
-    const authed = tokenOk(request.headers.get("X-Token"), env?.BRIDGE_TOKEN);
+    if (path === "/voice" && request.method === "GET") {
+      return new Response(VOICE_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+    const authed = tokenOk(request.headers.get("X-Token") || url.searchParams.get("token"), env?.BRIDGE_TOKEN);
     if (path === "/audio") {
       if (request.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
       if (!authed) return json({ ok: false, error: "bad token" }, 401);
@@ -395,6 +428,18 @@ export default {
       if (!hit) return json({ ok: false, status: "error", text: "Result expired or unknown, twin. Tap and try again.", recognized_text: "" }, 404);
       return json(hit);
     }
+    if (path === "/voice-status" && request.method === "GET") {
+      if (!authed) return json({ ok: false, error: "bad token" }, 401);
+      return json({ ok: true, latest: await storeGet(env, "voice:meta") });
+    }
+    if (path === "/latest-audio" && request.method === "GET") {
+      if (!authed) return json({ ok: false, error: "bad token" }, 401);
+      const hit = await storeGet(env, "voice:latest");
+      if (!hit?.audio) return json({ ok: false, error: "no voice yet" }, 404);
+      return new Response(b64decode(hit.audio), {
+        headers: { "Content-Type": hit.contentType || "audio/mpeg", "Cache-Control": "no-store", "X-Voice-Id": hit.id },
+      });
+    }
     if (path === "/pending" && request.method === "GET") {
       if (!authed) return json({ ok: false, error: "bad token" }, 401);
       return json({ ok: true, pending: await storeGet(env, "pending:current") });
@@ -403,6 +448,46 @@ export default {
       if (!authed) return json({ ok: false, error: "bad token" }, 401);
       return json({ ok: true, last: await storeGet(env, "probe:last") });
     }
-    return json({ ok: false, error: "not found", endpoints: ["/health", "/audio", "/result"] }, 404);
+    return json({ ok: false, error: "not found", endpoints: ["/health", "/audio", "/result", "/voice", "/latest-audio"] }, 404);
   },
 };
+
+const VOICE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pollux voice — watch bridge</title>
+<style>body{font-family:system-ui;background:#0b1020;color:#e8ecff;margin:0;padding:24px;text-align:center}
+button{font-size:20px;padding:16px 28px;border-radius:999px;border:0;background:#7dd3fc;color:#082f49;font-weight:700}
+#status{opacity:.85;margin-top:16px;line-height:1.5}#last{margin-top:20px;font-size:18px}</style></head>
+<body><h1>🦋 Pollux voice</h1>
+<p>Keep this page open on your phone. Talk to your watch — Pollux answers on the wrist <em>and</em> out loud here.</p>
+<button id="enable">Enable voice</button>
+<div id="status">Tap Enable voice once (browser rule), then leave this page open.</div>
+<div id="last"></div>
+<script>
+let token = new URLSearchParams(location.hash.slice(1)).get("token") || localStorage.getItem("watchToken") || "";
+if (token) localStorage.setItem("watchToken", token);
+let enabled=false, lastId=null; const audio=new Audio();
+const st=document.getElementById("status"), last=document.getElementById("last");
+document.getElementById("enable").onclick=async()=>{
+  if(!token){ token=prompt("Paste your watch bridge token"); if(token) localStorage.setItem("watchToken",token); }
+  try{ await audio.play().catch(()=>{}); }catch(e){}
+  enabled=true; st.textContent="Voice on. Listening for watch answers… keep this page open, twin.";
+  poll();
+};
+async function poll(){
+  if(!enabled) return;
+  try{
+    const r=await fetch("/voice-status",{headers:{"X-Token":token}});
+    const j=await r.json();
+    if(j.latest && j.latest.id!==lastId){
+      if(lastId!==null || Date.now()-new Date(j.latest.at).getTime()<120000){
+        const ar=await fetch("/latest-audio",{headers:{"X-Token":token}});
+        if(ar.ok){ const blob=await ar.blob(); audio.src=URL.createObjectURL(blob); await audio.play().catch(()=>{});
+          last.textContent="Pollux: "+j.latest.text; }
+      }
+      lastId=j.latest.id;
+    }
+  }catch(e){ st.textContent="Waiting… (connection hiccup, still listening)"; }
+  setTimeout(poll,2000);
+}
+</script></body></html>`;

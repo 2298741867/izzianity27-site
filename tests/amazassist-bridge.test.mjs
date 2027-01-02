@@ -129,3 +129,21 @@ test("check messages is honest, status reads chrysalis", async () => {
   assert.match(await runIntent(e, parseIntent("check messages"), ""), /can't read your messages/);
   assert.match(await runIntent(e, parseIntent("status"), ""), /All 22 doors up/);
 });
+
+test("voice side-channel: tts stored, latest-audio serves mp3, token gated", async () => {
+  const e = env({ AI: { run: async (model) =>
+    model.includes("aura") ? new Uint8Array([0x49,0x44,0x33,1,2,3]).buffer : ({ text: "what day is it" }) },
+    CHRYSALIS: { fetch: async () => Response.json({ day: 6, dayName: "saturday", month: "iZzuary", dayOfMonth: 2 }) } });
+  const audio = Buffer.from(packet(silenceFrame())).toString("base64");
+  const pj = await (await worker.fetch(req("/audio", {
+    method: "POST", headers: { "X-Token": "test-token" }, body: JSON.stringify({ audio }) }), e)).json();
+  const vs = await (await worker.fetch(req("/voice-status", { headers: { "X-Token": "test-token" } }), e)).json();
+  assert.equal(vs.latest.id, pj.request_id);
+  assert.match(vs.latest.text, /Day 6/);
+  const la = await worker.fetch(req("/latest-audio", { headers: { "X-Token": "test-token" } }), e);
+  assert.equal(la.headers.get("Content-Type"), "audio/mpeg");
+  assert.equal((await la.arrayBuffer()).byteLength, 6);
+  assert.equal((await worker.fetch(req("/latest-audio"), e)).status, 401);
+  const page = await (await worker.fetch(req("/voice"), e)).text();
+  assert.match(page, /Enable voice/);
+});
