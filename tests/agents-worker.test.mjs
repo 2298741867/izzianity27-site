@@ -55,6 +55,11 @@ describe("Cloudflare Worker: izzianity27-agents (serverless gateway)", () => {
     assert.ok(html.includes("Try the soil agent"));
     assert.ok(html.includes('id="moisture"'));
     assert.ok(html.includes("/agents/soil"));
+    assert.ok(html.includes('id="soil"'));
+    assert.ok(html.includes('id="covenant"'));
+    assert.ok(html.includes("Builders / API (JSON)"));
+    assert.ok(html.includes("/agents/soil?format=json"));
+    assert.ok(html.includes("/agents/covenant?format=json"));
     assert.ok(html.includes("The eight pillars"));
     assert.ok(html.includes("kept invisible"));
     assert.ok(html.includes("https://help.izzianity27.org"));
@@ -138,5 +143,33 @@ describe("Cloudflare Worker: izzianity27-agents (serverless gateway)", () => {
     const arr = await post("/agents/soil", "[1,2]");
     assert.equal(arr.status, 400);
     assert.equal((await arr.json()).error, "JSON body must be a plain object");
+  });
+
+  it("sends human browsers from soil/covenant to landing anchors, API keeps JSON", async () => {
+    const htmlAccept = { accept: "text/html,application/xhtml+xml" };
+    for (const [path, loc] of [
+      ["/agents/soil", "/#soil"],
+      ["/agents/soil?moisture=75&temp=67&cn=30&ph=6.8", "/#soil"],
+      ["/api/soil-score", "/#soil"],
+      ["/agents/covenant", "/#covenant"],
+    ]) {
+      const res = await get(path, htmlAccept);
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get("location"), loc, path);
+    }
+    // ?format=json forces JSON even for browsers (builder links)
+    for (const path of ["/agents/soil?format=json", "/agents/covenant?format=json"]) {
+      const res = await get(path, htmlAccept);
+      assert.equal(res.status, 200, path);
+      assert.match(res.headers.get("content-type"), /application\/json/);
+      await res.json();
+    }
+    // POST always JSON, even with a browser Accept header
+    const postRes = await post("/agents/soil", { moisture: 75 }, htmlAccept);
+    assert.equal(postRes.status, 200);
+    assert.equal((await postRes.json()).agent, "soil");
+    const postCov = await post("/agents/covenant", {}, htmlAccept);
+    assert.equal(postCov.status, 200);
+    assert.equal((await postCov.json()).agent, "covenant");
   });
 });

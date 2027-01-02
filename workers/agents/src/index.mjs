@@ -10,6 +10,10 @@
 //   GET|POST /agents/soil       earthworm habitat vitality inference
 //   GET|POST /agents/covenant   eight pillars, mission, ecosystem links
 //   GET|POST /api/soil-score    backwards-compatible alias for soil
+// Human browsers (Accept: text/html) GETting soil/covenant are sent to
+// the friendly landing anchors /#soil and /#covenant instead of raw
+// JSON; API clients and POST always get exact JSON. ?format=json
+// forces JSON even in a browser (builder links).
 //
 // Rollback: point the agents.izzianity27.org/* route back at the
 // izzianity27-fallback worker (tunnel origin + resting page). DNS and
@@ -229,7 +233,7 @@ function landingPage() {
   <p><span class="free">Everything here is free</span></p>
   <p class="note">No paywall, no card, no account. We do not sell the message. Faith over Fear, Love over doubt, Sobriety over Addiction.</p>
 
-  <section aria-labelledby="soil-h">
+  <section id="soil" aria-labelledby="soil-h">
     <h2 id="soil-h">🪱 Try the soil agent</h2>
     <p>Slide to match your worm bin or garden bed, then ask. The agent answers with a vitality score, a 500-year carbon outlook, and one practical tip.</p>
     <div class="grid">
@@ -254,14 +258,14 @@ function landingPage() {
       <div class="score"><b class="status" id="soil-status" style="font-size:22px;padding-top:10px">ready</b>status</div>
     </div>
     <p id="soil-tip" aria-live="polite">Your tip will land here.</p>
-    <p class="note">Builders: the same agent answers JSON at <a href="/agents/soil?moisture=75&amp;temp=67&amp;cn=30&amp;ph=6.8">/agents/soil</a> and the catalog lives at <a href="/agents">/agents</a>.</p>
+    <p class="note">Builders / API (JSON): <a href="/agents/soil?format=json&amp;moisture=75&amp;temp=67&amp;cn=30&amp;ph=6.8">/agents/soil?format=json</a> and the catalog lives at <a href="/agents">/agents</a>.</p>
   </section>
 
-  <section aria-labelledby="covenant-h">
+  <section id="covenant" aria-labelledby="covenant-h">
     <h2 id="covenant-h">The eight pillars</h2>
     <p>The covenant agent carries these eight. The ninth is kept invisible — present, never counted, so nobody has to be afraid of it.</p>
     <ol class="pillars">${pillars}</ol>
-    <p class="note">Ask it directly: <a href="/agents/covenant">/agents/covenant</a></p>
+    <p class="note">Builders / API (JSON): <a href="/agents/covenant?format=json">/agents/covenant?format=json</a></p>
   </section>
 
   <section aria-labelledby="doors-h">
@@ -386,6 +390,19 @@ export default {
       }
       if (!agent.methods.includes(method)) {
         return json(405, { error: `Method ${method} not allowed`, allowed: agent.methods });
+      }
+
+      const accept = request.headers.get("accept") || "";
+      if (
+        (method === "GET" || method === "HEAD") &&
+        accept.includes("text/html") &&
+        url.searchParams.get("format") !== "json"
+      ) {
+        const anchor = targetRoute === "/agents/soil" ? "/#soil" : "/#covenant";
+        return new Response(null, {
+          status: 302,
+          headers: { location: anchor, "cache-control": "no-store", vary: "Accept" },
+        });
       }
 
       const body = method === "POST" ? await readJsonBody(request) : {};
