@@ -3,7 +3,7 @@
 // Amazfit watch can tap-to-talk to Pollux instead of a Home Assistant server.
 // Privacy: audio lives in memory only, never stored. Results expire in 600s.
 // Probe logs keep metadata only (byte counts, packet stats), never audio.
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const VOICE_TTL_SEC = 600;
 const TTS_MODEL = "@cf/deepgram/aura-1";
 const TTS_SPEAKER = "luna"; // warm feminine, closest to Voice 3 vibe
@@ -455,39 +455,157 @@ export default {
 const VOICE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pollux voice — watch bridge</title>
-<style>body{font-family:system-ui;background:#0b1020;color:#e8ecff;margin:0;padding:24px;text-align:center}
-button{font-size:20px;padding:16px 28px;border-radius:999px;border:0;background:#7dd3fc;color:#082f49;font-weight:700}
-#status{opacity:.85;margin-top:16px;line-height:1.5}#last{margin-top:20px;font-size:18px}</style></head>
-<body><h1>🦋 Pollux voice</h1>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0b1020;color:#e8ecff;padding:24px 18px 48px;text-align:center;min-height:100vh}
+h1{margin:8px 0 12px}p{line-height:1.55;max-width:520px;margin:0 auto 18px}
+#enable{display:block;width:100%;max-width:440px;min-height:76px;margin:18px auto;padding:20px 24px;
+font-size:24px;font-weight:800;border-radius:999px;border:3px solid #bae6fd;background:#7dd3fc;color:#082f49;
+cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(125,211,252,.5);
+position:relative;z-index:10;pointer-events:auto}
+#enable:active{transform:scale(.98)}#enable.on{background:#86efac;border-color:#bbf7d0}
+#status{max-width:520px;margin:16px auto;padding:14px 16px;border:1px solid #334155;border-radius:16px;
+background:#111a33;line-height:1.55;font-size:17px;word-break:break-word}
+#tokenbox{max-width:520px;margin:14px auto;text-align:left}
+#tokenbox input{width:100%;font-size:17px;padding:14px;border-radius:12px;border:1px solid #475569;
+background:#0f172a;color:#e8ecff;margin:8px 0}
+#savetoken{width:100%;min-height:56px;font-size:18px;font-weight:700;border-radius:999px;border:0;
+background:#e8ecff;color:#0b1020;touch-action:manipulation}
+#last{margin:20px auto;max-width:520px;font-size:19px;line-height:1.5}
+.small{font-size:14px;opacity:.8}
+</style></head>
+<body>
+<h1>🦋 Pollux voice</h1>
 <p>Keep this page open on your phone. Talk to your watch — Pollux answers on the wrist <em>and</em> out loud here.</p>
-<button id="enable">Enable voice</button>
-<div id="status">Tap Enable voice once (browser rule), then leave this page open.</div>
+<button id="enable" type="button">🔊 Enable voice</button>
+<div id="status">Loading…</div>
+<div id="tokenbox" hidden>
+<label for="tokeninput">Watch token (only needed if this page says token missing):</label>
+<input id="tokeninput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste token here">
+<button id="savetoken" type="button">Save token</button>
+</div>
 <div id="last"></div>
+<p class="small">If the button ever seems stuck, tap anywhere on this page — that enables voice too.</p>
+<audio id="player" preload="auto" playsinline></audio>
 <script>
-let token = new URLSearchParams(location.hash.slice(1)).get("token") || localStorage.getItem("watchToken") || "";
-if (token) localStorage.setItem("watchToken", token);
-let enabled=false, lastId=null; const audio=new Audio();
-const st=document.getElementById("status"), last=document.getElementById("last");
-document.getElementById("enable").onclick=async()=>{
-  if(!token){ token=prompt("Paste your watch bridge token"); if(token) localStorage.setItem("watchToken",token); }
-  try{ await audio.play().catch(()=>{}); }catch(e){}
-  enabled=true; st.textContent="Voice on. Listening for watch answers… keep this page open, twin.";
-  poll();
-};
-async function poll(){
-  if(!enabled) return;
+(function(){
+"use strict";
+var statusEl=document.getElementById("status");
+var lastEl=document.getElementById("last");
+var btn=document.getElementById("enable");
+var tokenBox=document.getElementById("tokenbox");
+var tokenInput=document.getElementById("tokeninput");
+var audio=document.getElementById("player");
+function say(msg){ try{ statusEl.textContent=msg; }catch(e){} }
+window.addEventListener("error",function(ev){
+  say("Page hiccup, twin: "+(ev.message||"unknown error")+" — tap Enable voice again, or refresh this page.");
+});
+function storeGet(k){ try{ return window.localStorage.getItem(k)||""; }catch(e){ return ""; } }
+function storeSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
+function tokenFromUrl(){
   try{
-    const r=await fetch("/voice-status",{headers:{"X-Token":token}});
-    const j=await r.json();
-    if(j.latest && j.latest.id!==lastId){
-      if(lastId!==null || Date.now()-new Date(j.latest.at).getTime()<120000){
-        const ar=await fetch("/latest-audio",{headers:{"X-Token":token}});
-        if(ar.ok){ const blob=await ar.blob(); audio.src=URL.createObjectURL(blob); await audio.play().catch(()=>{});
-          last.textContent="Pollux: "+j.latest.text; }
-      }
-      lastId=j.latest.id;
-    }
-  }catch(e){ st.textContent="Waiting… (connection hiccup, still listening)"; }
-  setTimeout(poll,2000);
+    var h=new URLSearchParams((location.hash||"").replace(/^#/,""));
+    if(h.get("token")) return h.get("token").trim();
+    var q=new URLSearchParams(location.search||"");
+    if(q.get("token")) return q.get("token").trim();
+  }catch(e){}
+  return "";
 }
+var token=tokenFromUrl()||storeGet("watchToken");
+if(token) storeSet("watchToken",token);
+var enabled=false, polling=false, lastId=null, taps=0;
+function tokenLine(){
+  return token ? "Token found on this phone. " : "Token missing on this phone. ";
+}
+say(tokenLine()+"Tap the big Enable voice button once, twin.");
+if(!token) tokenBox.hidden=false;
+function chime(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    var ctx=chime.ctx||(chime.ctx=new AC());
+    if(ctx.state==="suspended") ctx.resume();
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="sine"; o.frequency.value=880;
+    g.gain.setValueAtTime(0.0001,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.35);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime+0.4);
+  }catch(e){}
+}
+function unlockAudio(){
+  try{
+    audio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+    var p=audio.play();
+    if(p&&p.catch) p.catch(function(){});
+  }catch(e){}
+}
+function enable(source){
+  taps++;
+  // Instant visible feedback first — never wait on audio before responding.
+  say("Tap heard ("+source+"). Turning voice on…");
+  if(!token){
+    tokenBox.hidden=false;
+    say("Tap heard, twin — but the token is missing on this phone. Paste the watch token in the box below, tap Save token, then tap Enable voice. Or open the full link Pollux sent, with the token at the end.");
+    try{ tokenInput.focus(); }catch(e){}
+    return;
+  }
+  unlockAudio();
+  chime();
+  enabled=true;
+  btn.textContent="✅ Voice ON — tap for test sound";
+  btn.classList.add("on");
+  say("Voice ON, twin. Listening for watch answers — keep this page open and talk to your watch. If you heard a little chime, sound works.");
+  if(!polling){ polling=true; poll(); }
+}
+btn.addEventListener("click",function(ev){ ev.preventDefault(); enable("button"); });
+document.addEventListener("click",function(ev){
+  if(enabled) return;
+  var t=ev.target;
+  if(t===btn||t===tokenInput||t.id==="savetoken") return;
+  enable("page tap");
+});
+document.getElementById("savetoken").addEventListener("click",function(){
+  var v=(tokenInput.value||"").trim();
+  if(!v){ say("That box is empty, twin — paste the token first."); return; }
+  token=v; storeSet("watchToken",token); tokenBox.hidden=true;
+  say("Token saved on this phone. Now tap Enable voice.");
+});
+function poll(){
+  if(!enabled){ polling=false; return; }
+  fetch("/voice-status",{headers:{"X-Token":token},cache:"no-store"})
+  .then(function(r){
+    if(r.status===401){ say("The bridge said the token does not match, twin. Paste the token below, save it, then tap Enable voice again."); tokenBox.hidden=false; throw new Error("bad-token"); }
+    if(!r.ok) throw new Error("status "+r.status);
+    return r.json();
+  })
+  .then(function(j){
+    if(j&&j.latest&&j.latest.id!==lastId){
+      var fresh=Date.now()-new Date(j.latest.at).getTime()<180000;
+      var first=lastId===null;
+      lastId=j.latest.id;
+      if(fresh||!first){
+        return fetch("/latest-audio",{headers:{"X-Token":token},cache:"no-store"})
+        .then(function(ar){ if(!ar.ok) throw new Error("audio "+ar.status); return ar.blob(); })
+        .then(function(blob){
+          audio.src=URL.createObjectURL(blob);
+          var p=audio.play();
+          if(p&&p.catch) p.catch(function(err){
+            say("Pollux answered, twin, but the phone blocked sound: "+(err&&err.message?err.message:err)+" — tap Enable voice once more.");
+          });
+          lastEl.textContent="Pollux: "+j.latest.text;
+          say("Voice ON. Last answer played. Listening for the next one…");
+        });
+      }
+    }
+  })
+  .catch(function(e){
+    if(e&&e.message==="bad-token") return;
+    say("Waiting… connection hiccup ("+(e&&e.message?e.message:e)+"), still listening, twin.");
+  })
+  .then(function(){ setTimeout(poll,2000); });
+}
+})();
 </script></body></html>`;
+
