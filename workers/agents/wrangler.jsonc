@@ -1,0 +1,1 @@
+{"$schema":"https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json","compatibility_date":"2026-12-01","main":"src/index.mjs","name":"izzianity27-agents","observability":{"enabled":true},"routes":[{"pattern":"agents.izzianity27.org/*","zone_name":"izzianity27.org"}],"workers_dev":true}

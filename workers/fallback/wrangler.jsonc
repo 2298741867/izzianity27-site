@@ -5,8 +5,11 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "observability": { "enabled": true },
+  // agents.izzianity27.org moved to the serverless izzianity27-agents
+  // worker (workers/agents) on 2027-01-02. Rollback: point the
+  // agents.izzianity27.org/* route back at izzianity27-fallback;
+  // src/index.mjs still carries the agents origin + resting page.
   "routes": [
-    { "pattern": "lab.izzianity27.org/*", "zone_name": "izzianity27.org" },
-    { "pattern": "agents.izzianity27.org/*", "zone_name": "izzianity27.org" }
+    { "pattern": "lab.izzianity27.org/*", "zone_name": "izzianity27.org" }
   ]
 }
