@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://izzianity27.org/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://izzianity27.org/give</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://izzianity27.org/donate</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://izzianity27.org/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://izzianity27.org/myths-debunked</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://izzianity27.org/facts</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://izzianity27.org/newsletter</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://izzianity27.org/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://izzianity27.org/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://izzianity27.org/</loc><lastmod>2027-01-02</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://izzianity27.org/give</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://izzianity27.org/donate</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://izzianity27.org/about</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://izzianity27.org/myths-debunked</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://izzianity27.org/facts</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://izzianity27.org/newsletter</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://izzianity27.org/privacy</loc><lastmod>2027-01-02</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://izzianity27.org/terms</loc><lastmod>2027-01-02</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://izzianity27.org/mockup</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

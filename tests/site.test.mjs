@@ -40,6 +40,7 @@ describe("static site files", () => {
       "https://izzianity27.org/give",
       "https://izzianity27.org/donate",
       "https://izzianity27.org/myths-debunked",
+      "https://izzianity27.org/mockup",
     ]) {
       assert.ok(sitemap.includes(loc), `missing sitemap loc ${loc}`);
     }
@@ -52,6 +53,7 @@ describe("static site files", () => {
     ]) {
       assert.equal(sitemap.includes(loc), false, `sitemap should not list ${loc}`);
     }
+    assert.match(sitemap, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   });
 
   it("keeps voluntary Stripe support separate from charity giving", () => {

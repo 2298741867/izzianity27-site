@@ -504,14 +504,30 @@ export default {
     }
     if (url.pathname === "/robots.txt") {
       return new Response("User-agent: *\nAllow: /\nSitemap: https://izzi.casa/sitemap.xml\n", {
-        headers: { ...SECURITY, "content-type": "text/plain; charset=utf-8" },
+        headers: { ...SECURITY, "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" },
       });
     }
     if (url.pathname === "/sitemap.xml") {
-      return new Response(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://izzi.casa/</loc></url></urlset>\n',
-        { headers: { ...SECURITY, "content-type": "application/xml; charset=utf-8" } },
-      );
+      // One canonical page lives here (www serves the same house; apex is canonical),
+      // so the sitemap lists exactly that page, with freshness signals for crawlers.
+      const sitemap =
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        "  <url>\n" +
+        "    <loc>https://izzi.casa/</loc>\n" +
+        "    <lastmod>2027-01-02</lastmod>\n" +
+        "    <changefreq>daily</changefreq>\n" +
+        "    <priority>1.0</priority>\n" +
+        "  </url>\n" +
+        "</urlset>\n";
+      return new Response(request.method === "HEAD" ? null : sitemap, {
+        headers: {
+          ...SECURITY,
+          "content-type": "application/xml; charset=utf-8",
+          "cache-control": "public, max-age=3600",
+          "last-modified": "Sat, 02 Jan 2027 15:00:00 GMT",
+        },
+      });
     }
     if (url.pathname !== "/" && url.pathname !== "/index.html") {
       // A friendly house: unknown rooms walk back to the front hall.
